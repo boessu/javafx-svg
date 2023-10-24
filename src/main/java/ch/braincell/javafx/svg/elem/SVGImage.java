@@ -1,0 +1,31 @@
+package ch.braincell.javafx.svg.elem;
+
+import org.xml.sax.Attributes;
+
+import javafx.scene.Node;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+
+public class SVGImage extends SVGNode<ImageView> {
+
+	public SVGImage() {
+		super("image");
+	}
+
+	@Override
+	protected ImageView create(Attributes attributes) {
+		Image image = new Image(xhref.get(attributes));
+		ImageView imageView = new ImageView(image);
+		x.set(imageView.xProperty(), attributes);
+		y.set(imageView.yProperty(), attributes);
+		width.set(imageView.fitWidthProperty(), attributes);
+		height.set(imageView.fitHeightProperty(), attributes);
+		return imageView;
+	}
+
+	@Override
+	public void end(Node element, String text) {
+		// do nothing.
+	}
+
+}
