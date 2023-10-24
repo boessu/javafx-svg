@@ -12,7 +12,7 @@ import javafx.scene.layout.VBox;
 
 /**
  * A zoomable ScrollPane implementation for graphics.
- * @author studerandr
+ * @author boessu
  *
  */
 public class ZoomableScrollPane extends ScrollPane {
