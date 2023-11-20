@@ -157,7 +157,7 @@
 						</manifest>
 						<manifestEntries>
 							<Automatic-Module-Name>
-								ch.braincell.plantuml.archimate</Automatic-Module-Name>
+								ch.braincell.javafx.svg</Automatic-Module-Name>
 						</manifestEntries>
 					</archive>
 				</configuration>
