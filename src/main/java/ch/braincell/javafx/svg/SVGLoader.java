@@ -38,16 +38,16 @@ public class SVGLoader extends DefaultHandler {
 	private Group root = new Group();
 	private Group activeGroup;
 	private StringBuffer buffer = null;
-	
+
 	private final static Map<String, String> paintServer = new HashMap<>();
 	private final static Map<String, Effect> effects = new HashMap<>();
 	private final static Map<String, Node> defs = new HashMap<>();
-	
+
 	private final Map<String, SVGNode<?>> nodes = new HashMap<>();
 	private final Stack<Node> stack = new Stack<>();
 
 	private EventHandler<? super MouseEvent> mouseEvent = null;
-	
+
 	public SVGLoader() {
 		SAXParserFactory factory = SAXParserFactory.newInstance();
 		try {
@@ -55,7 +55,7 @@ public class SVGLoader extends DefaultHandler {
 		} catch (ParserConfigurationException | SAXException e) {
 			throw new RuntimeException(e);
 		}
-		
+
 		putVisibleElement(//
 				new SVGCircle(), //
 				new SVGEllipse(), //
@@ -109,6 +109,7 @@ public class SVGLoader extends DefaultHandler {
 		SVGNode<?> element = nodes.get(qName);
 		if (element != null) {
 			Node node = element.begin(attributes, mouseEvent);
+			buildDataStore(node, attributes);
 			stack.push(node);
 		} else {
 			switch (qName) {
@@ -118,6 +119,8 @@ public class SVGLoader extends DefaultHandler {
 				Group beforeGroup = activeGroup;
 				activeGroup = new Group();
 				getId(attributes, activeGroup);
+				getClass(attributes, activeGroup);
+				buildDataStore(activeGroup, attributes);
 				beforeGroup.getChildren().add(activeGroup);
 				break;
 			case "set":
@@ -126,7 +129,17 @@ public class SVGLoader extends DefaultHandler {
 				break;
 			case "use":
 				break;
+			default:
+				break;
+			case "title":
+				break;
 			}
+		}
+	}
+
+	private void getClass(Attributes attributes, Group group) {
+		if (attributes.getValue("class") != null) {
+			group.getStyleClass().add(attributes.getValue("class"));
 		}
 	}
 
@@ -167,6 +180,12 @@ public class SVGLoader extends DefaultHandler {
 				break;
 			case "use":
 				break;
+			case "title":
+				if (!buffer.isEmpty()) {
+					root.getProperties().put("data-title", buffer.toString());
+					buffer = null;
+				}
+				break;
 			}
 		}
 	}
@@ -184,16 +203,22 @@ public class SVGLoader extends DefaultHandler {
 		}
 	}
 
-	public static String getPaintServer(String substring) {
-		return paintServer.get(substring);
+	/**
+	 * build data store of "data-"-attributes in the svg graphics
+	 * 
+	 * @param attributes attributes of the elements
+	 */
+	private void buildDataStore(Node node, Attributes attributes) {
+		if (attributes.getLength() > 0) {
+			for (int i = 0; i < attributes.getLength(); i++) {
+				if (attributes.getQName(i).startsWith("data-")) {
+					node.getProperties().put(attributes.getQName(i), attributes.getValue(i));
+				}
+			}
+		}
 	}
 
-	public Map<String, String> getAttributeMap(Attributes attributes) {
-		Map<String, String> result = new HashMap<>(attributes.getLength());
-		for (int i = 0 ; i < attributes.getLength() ; i++) {
-			result.put(attributes.getQName(i), attributes.getValue(i));
-		}
-		
-		return result;
+	public static String getPaintServer(String substring) {
+		return paintServer.get(substring);
 	}
 }

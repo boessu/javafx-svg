@@ -12,6 +12,7 @@ import javafx.scene.input.MouseEvent;
 public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE>{
 	protected final static SVGObject<String> id = new SVGObject<>("id", SVGType.toString);
 	protected final static SVGObject<String> style = new SVGObject<>("style", SVGType.toCSS);
+	protected final static SVGObject<String> styleClass = new SVGObject<>("class", SVGType.toString);
 	protected final static SVGObject<String> href = new SVGObject<>("href", SVGType.toString);
 	protected final static SVGObject<String> xhref = new SVGObject<>("xlink:href", SVGType.toString);
 	protected final static SVGDouble x = new SVGDouble("x", SVGType.toDouble);
@@ -28,6 +29,7 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE>{
 		TYPE node = super.begin(attributes);
 		node.setId(id.get(attributes));
 		node.setStyle(style.get(attributes));
+		node.getStyleClass().add(styleClass.get(attributes));
 		return node;
 	}
 

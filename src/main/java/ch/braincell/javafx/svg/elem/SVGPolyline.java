@@ -15,7 +15,7 @@ public class SVGPolyline extends SVGShape<Polyline> {
 	protected Polyline create(Attributes attributes) {
 		Polyline polyline = new Polyline();
 		polyline.getPoints().addAll(points.get(attributes));
-		return null;
+		return polyline;
 	}
 
 	@Override
