@@ -35,6 +35,7 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	protected final static SVGDouble x2 = new SVGDouble("x2", SVGType.toDouble);
 	protected final static SVGDouble y2 = new SVGDouble("y2", SVGType.toDouble);
 	protected final static SVGObject<Paint> fill = new SVGObject<>("fill", SVGType.toPaint);
+	protected final static SVGDouble opacity = new SVGDouble("fill-opacity", SVGType.toDouble);
 	protected final static SVGObject<Collection<Double>> points = new SVGObject<>("points", points -> {
 		List<Double> pointz = new ArrayList<>();
 		String[] pointarray = points.split(",");
@@ -55,6 +56,7 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	public SHAPE begin(Attributes attributes) {
 		SHAPE shape = super.begin(attributes);
 		shape.setFill(fill.get(attributes));
+		opacity.set(shape.opacityProperty(), attributes);
 		shape.setStroke(stroke.get(attributes));
 		shape.setStrokeLineCap(strokeLineCap.get(attributes, StrokeLineCap.BUTT));
 		shape.setStrokeLineJoin(strokeLineJoin.get(attributes));

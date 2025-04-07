@@ -19,7 +19,7 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE>{
 	protected final static SVGDouble y = new SVGDouble("y", SVGType.toDouble);
 	protected final static SVGDouble width = new SVGDouble("width", SVGType.toDouble);
 	protected final static SVGDouble height = new SVGDouble("height", SVGType.toDouble);
-
+	
 	protected SVGNode(String qName) {
 		super(qName);
 	}

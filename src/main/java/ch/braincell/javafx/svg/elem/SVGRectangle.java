@@ -20,7 +20,7 @@ public class SVGRectangle extends SVGShape<Rectangle>{
 		height.set(rect.heightProperty(), attributes);
 		rx.set(rect.arcWidthProperty(), attributes);
 		ry.set(rect.arcHeightProperty(), attributes);
-
+		
 		return rect;
 	}
 

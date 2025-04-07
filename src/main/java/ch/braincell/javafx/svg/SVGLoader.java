@@ -148,7 +148,7 @@ public class SVGLoader extends DefaultHandler {
 		if (buffer == null) {
 			buffer = new StringBuffer(String.copyValueOf(ch, start, length).stripLeading());
 		} else {
-			buffer.append(String.copyValueOf(ch, start, length));
+			buffer.append(String.copyValueOf(ch, start, length).stripLeading());
 		}
 	}
 
