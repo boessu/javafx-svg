@@ -31,10 +31,10 @@ public class SVGText extends SVGShape<Text> {
 				text.setUnderline(true);
 				break;
 			}
-		
+
 		return text;
 	}
-	
+
 	@Override
 	public void end(Node node, String text) {
 		if (node instanceof Text fxtext) {

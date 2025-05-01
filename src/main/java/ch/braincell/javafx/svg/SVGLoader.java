@@ -145,10 +145,15 @@ public class SVGLoader extends DefaultHandler {
 
 	@Override
 	public void characters(char[] ch, int start, int length) throws SAXException {
+		String part = String.copyValueOf(ch, start, length);
+		if (part.isBlank()) {
+			// SAX provides blank strings too. This must be removed.
+			part = "";
+		}
 		if (buffer == null) {
-			buffer = new StringBuffer(String.copyValueOf(ch, start, length).stripLeading());
+			buffer = new StringBuffer(part);
 		} else {
-			buffer.append(String.copyValueOf(ch, start, length).stripLeading());
+			buffer.append(part);
 		}
 	}
 
