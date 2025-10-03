@@ -31,8 +31,6 @@ import ch.braincell.javafx.svg.elem.SVGPolyline;
 import ch.braincell.javafx.svg.elem.SVGRectangle;
 import ch.braincell.javafx.svg.elem.SVGText;
 import ch.braincell.javafx.svg.elem.SVG_Path;
-import ch.braincell.javafx.svg.elem.attr.SVGTransform;
-import ch.braincell.javafx.svg.elem.attr.SVGType;
 import javafx.event.EventHandler;
 import javafx.scene.Group;
 import javafx.scene.Node;
@@ -140,12 +138,7 @@ public class SVGLoader extends DefaultHandler {
 			}
 			case "g" -> {
 				Group beforeGroup = activeGroup;
-//				activeGroup = group.begin(attributes, mouseEvent);
-				activeGroup = new Group();
-				getId(attributes, activeGroup);
-				getClass(attributes, activeGroup);
-				getStyle(attributes, activeGroup);
-				getTransform(attributes, activeGroup);
+				activeGroup = group.begin(attributes, mouseEvent);
 				buildDataStore(activeGroup, attributes);
 				beforeGroup.getChildren().add(activeGroup);
 			}
@@ -211,24 +204,6 @@ public class SVGLoader extends DefaultHandler {
 				currentStops.add(color + " " + offset);
 			}
 			}
-		}
-	}
-
-	private void getClass(Attributes attributes, Group group) {
-		if (attributes.getValue("class") != null) {
-			group.getStyleClass().add(attributes.getValue("class"));
-		}
-	}
-
-	private void getStyle(Attributes attributes, Group group) {
-		if (attributes.getValue("style") != null) {
-			group.setStyle(SVGType.toCSS.apply(attributes.getValue("style")));
-		}
-	}
-
-	private void getTransform(Attributes attributes, Group group) {
-		if (attributes.getValue("transform") != null) {
-			group.getTransforms().addAll(SVGTransform.toTransform.get(attributes));
 		}
 	}
 
@@ -338,14 +313,6 @@ public class SVGLoader extends DefaultHandler {
 	@Override
 	public void endDocument() throws SAXException {
 		super.endDocument();
-	}
-
-	private void getId(Attributes attributes, Node node) {
-		if (attributes.getValue("id") != null) {
-			node.setId(attributes.getValue("id"));
-		} else {
-			node.setId(activeGroup.getId());
-		}
 	}
 
 	/**
