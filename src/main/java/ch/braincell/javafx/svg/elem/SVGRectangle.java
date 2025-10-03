@@ -2,7 +2,6 @@ package ch.braincell.javafx.svg.elem;
 
 import org.xml.sax.Attributes;
 
-import javafx.scene.Node;
 import javafx.scene.shape.Rectangle;
 
 public class SVGRectangle extends SVGShape<Rectangle>{
@@ -23,10 +22,4 @@ public class SVGRectangle extends SVGShape<Rectangle>{
 		
 		return rect;
 	}
-
-	@Override
-	public void end(Node element, String text) {
-		// do nothing.
-	}
-
 }

@@ -2,7 +2,6 @@ package ch.braincell.javafx.svg.elem;
 
 import org.xml.sax.Attributes;
 
-import javafx.scene.Node;
 import javafx.scene.shape.Circle;
 
 public class SVGCircle extends SVGShape<Circle> {
@@ -18,10 +17,5 @@ public class SVGCircle extends SVGShape<Circle> {
 		cy.set(circle.centerYProperty(), attributes);
 		r.set(circle.radiusProperty(), attributes);
 		return circle;
-	}
-
-	@Override
-	public void end(Node element, String text) {
-		// do nothing.
 	}
 }

@@ -4,7 +4,6 @@ import org.xml.sax.Attributes;
 
 import ch.braincell.javafx.svg.elem.attr.SVGObject;
 import ch.braincell.javafx.svg.elem.attr.SVGType;
-import javafx.scene.Node;
 import javafx.scene.shape.SVGPath;
 
 public class SVG_Path extends SVGShape<SVGPath> {
@@ -19,11 +18,6 @@ public class SVG_Path extends SVGShape<SVGPath> {
 		SVGPath path = new SVGPath();
 		path.setContent(d.get(attributes));
 		return path;
-	}
-
-	@Override
-	public void end(Node element, String text) {
-		// do nothing.
 	}
 
 }

@@ -2,7 +2,6 @@ package ch.braincell.javafx.svg.elem;
 
 import org.xml.sax.Attributes;
 
-import javafx.scene.Node;
 import javafx.scene.shape.Line;
 
 public class SVGLine extends SVGShape<Line>{
@@ -19,11 +18,6 @@ public class SVGLine extends SVGShape<Line>{
 		x2.set(line.endXProperty(), attributes);
 		y2.set(line.endYProperty(), attributes);
 		return line;
-	}
-
-	@Override
-	public void end(Node element, String text) {
-		// do nothing.
 	}
 
 }

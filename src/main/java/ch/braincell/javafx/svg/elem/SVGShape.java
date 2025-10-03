@@ -8,11 +8,13 @@ import org.xml.sax.Attributes;
 
 import ch.braincell.javafx.svg.elem.attr.SVGDouble;
 import ch.braincell.javafx.svg.elem.attr.SVGObject;
+import ch.braincell.javafx.svg.elem.attr.SVGTransform;
 import ch.braincell.javafx.svg.elem.attr.SVGType;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Shape;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
+import javafx.scene.transform.Transform;
 
 public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	protected final static SVGObject<Paint> stroke = new SVGObject<>("stroke", SVGType.toPaint);
@@ -46,7 +48,7 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	});
 	
 	protected final static SVGObject<String> textDecoration = new SVGObject<>("text-decoration", SVGType.toString);
-	
+	protected final static SVGObject<Collection<Transform>> transforms = new SVGTransform();
 	
 	protected SVGShape(String qName) {
 		super(qName);
@@ -62,6 +64,7 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 		shape.setStrokeLineJoin(strokeLineJoin.get(attributes));
 		strokeMiterLimit.set(shape.strokeMiterLimitProperty(), attributes);
 		strokeWidth.set(shape.strokeWidthProperty(), attributes);
+		shape.getTransforms().addAll(transforms.get(attributes));
 		return shape;
 	}
 

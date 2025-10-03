@@ -12,6 +12,7 @@ import javafx.scene.layout.VBox;
 
 /**
  * A zoomable ScrollPane implementation for graphics.
+ * 
  * @author boessu
  *
  */
@@ -30,7 +31,7 @@ public class ZoomableScrollPane extends ScrollPane {
 		setPannable(true);
 
 		setOnMouseClicked(e -> {
-			if (e.getButton() == MouseButton.SECONDARY) {
+			if (e.getButton() == MouseButton.SECONDARY && e.isControlDown()) {
 				resetZoom();
 			}
 		});
@@ -59,7 +60,6 @@ public class ZoomableScrollPane extends ScrollPane {
 		return targetScale;
 	}
 
-	
 	private Node outerNode(Node node) {
 		Node outerNode = centeredNode(node);
 		outerNode.setOnScroll(e -> {

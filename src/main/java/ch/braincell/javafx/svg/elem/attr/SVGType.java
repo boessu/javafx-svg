@@ -1,11 +1,16 @@
 package ch.braincell.javafx.svg.elem.attr;
 
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import ch.braincell.javafx.svg.SVGLoader;
 import javafx.scene.paint.Paint;
 
 public class SVGType {
+
+	private final static Pattern urlPattern = Pattern.compile("url\\(#([_a-zA-Z0-9\\-\\.]+)\\)");
+
 	private static final String[][] cssReplace = { //
 //			{ "background-image:", "-fx-background-image:" }, //
 			{ "background-color:", "-fx-background-color:" }, //
@@ -24,6 +29,7 @@ public class SVGType {
 			{ "opacity:", "-fx-opacity:" }, //
 			{ "stroke:", "-fx-stroke:" }, //
 			{ "stroke-width:", "-fx-stroke-width:" }, //
+//			{ "stroke-opacity:", "-fx-stroke-opacity:" }, //
 			{ "stroke-dasharray:", "-fx-stroke-dash-array:" }, // the commas should be replaced by space
 			{ "stroke-dashoffset:", "-fx-stroke-dash-offset:" }, //
 			{ "stroke-linecap:", "-fx-stroke-line-cap:" }, //
@@ -42,7 +48,7 @@ public class SVGType {
 	};
 
 	public static final Function<String, Paint> toPaint = t -> {
-		if (t.matches("url\\(#[A-Za-z][A-Za-z0-9\\-\\.]*\\)")) {
+		if (urlPattern.matcher(t).matches()) {
 			return Paint.valueOf(SVGLoader.getPaintServer(t.substring(4, t.length() - 1)));
 		}
 		return Paint.valueOf(t);
@@ -62,30 +68,24 @@ public class SVGType {
 			}
 
 			switch (unit) {
-			case "in":
-				result = result * 96;
-				break;
-			case "cm":
-				result = result * 37.795;
-				break;
-			case "mm":
-				result = result * 3.7795;
-				break;
-			case "pt":
-				result = result * 1.3333;
-				break;
-			case "pc":
-				result = result * 16;
-				break;
+			case "in" -> result = result * 96;
+			case "cm" -> result = result * 37.795;
+			case "mm" -> result = result * 3.7795;
+			case "pt" -> result = result * 1.3333;
+			case "pc" -> result = result * 16;
 			}
 		}
 		return result;
 	};
 
 	public static final Function<String, String> toCSS = css -> {
-		if (css != null) {
+		if (css != null && !css.isBlank()) {
 			for (String[] replaceCSS : cssReplace) {
-				css = css.replace(replaceCSS[0], replaceCSS[1]);
+				if (css.indexOf(replaceCSS[0]) == 0) {
+					css = css.replaceFirst(replaceCSS[0], replaceCSS[1]);
+				} else if (css.indexOf(replaceCSS[0]) > 0) {
+					css = css.replaceFirst(";[\\s]*" + replaceCSS[0], ";" + replaceCSS[1]);
+				}
 			}
 			int strokeDashArray = css.indexOf("-fx-stroke-dash-array:");
 			if (strokeDashArray != -1) {
@@ -98,6 +98,17 @@ public class SVGType {
 			}
 			// TODO: Text-align start center end justify vs. -fx-text-alignment [ left |
 			// center | right | justify ]
+
+			// translate linearGradient and radialGradient SVG references into gradients
+			// within JavaFX CSS.
+			Matcher matcher = urlPattern.matcher(css);
+			while (matcher.find()) {
+				String url = matcher.group(0);
+				String reference = matcher.group(1);
+				String painter = SVGLoader.getPaintServer(reference);
+				painter = painter == null ? "none" : painter;
+				css = css.replace(url, painter);
+			}
 		}
 		return css;
 	};

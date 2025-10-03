@@ -4,6 +4,7 @@ import org.xml.sax.Attributes;
 
 import ch.braincell.javafx.svg.elem.attr.SVGDouble;
 import ch.braincell.javafx.svg.elem.attr.SVGObject;
+import ch.braincell.javafx.svg.elem.attr.SVGTransform;
 import ch.braincell.javafx.svg.elem.attr.SVGType;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
@@ -19,6 +20,7 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE>{
 	protected final static SVGDouble y = new SVGDouble("y", SVGType.toDouble);
 	protected final static SVGDouble width = new SVGDouble("width", SVGType.toDouble);
 	protected final static SVGDouble height = new SVGDouble("height", SVGType.toDouble);
+	protected final static SVGTransform transform = new SVGTransform();
 	
 	protected SVGNode(String qName) {
 		super(qName);
@@ -30,6 +32,7 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE>{
 		node.setId(id.get(attributes));
 		node.setStyle(style.get(attributes));
 		node.getStyleClass().add(styleClass.get(attributes));
+		node.getTransforms().addAll(transform.get(attributes));
 		return node;
 	}
 
