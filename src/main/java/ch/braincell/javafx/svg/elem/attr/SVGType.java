@@ -5,6 +5,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import ch.braincell.javafx.svg.SVGLoader;
+import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 
 public class SVGType {
@@ -48,10 +49,11 @@ public class SVGType {
 	};
 
 	public static final Function<String, Paint> toPaint = t -> {
-		if (urlPattern.matcher(t).matches()) {
-			return Paint.valueOf(SVGLoader.getPaintServer(t.substring(4, t.length() - 1)));
-		}
-		return Paint.valueOf(t);
+	    if (urlPattern.matcher(t).matches()) {
+	    	// cut out "id" in url(#id)
+	        return Paint.valueOf(SVGLoader.getPaintServer(t.substring(5, t.length() - 1)));
+	    }
+	    return Paint.valueOf(t);
 	};
 	public static final Function<String, String> toString = t -> t != null ? t : null;
 	public static final Function<String, Double> toDouble = t -> t != null ? Double.parseDouble(t) : null;

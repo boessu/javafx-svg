@@ -142,11 +142,11 @@ public class SVGTransform extends SVGObject<Collection<Transform>> {
                         }
                     }
                     default -> {
-                        System.err.println("Unbekannter Transform-Befehl: " + command);
+                        System.err.println("Unknown Transform-Command: " + command);
                     }
                 }
             } catch (NumberFormatException | IndexOutOfBoundsException ex) {
-                System.err.println("Fehler beim Parsen von '" + command + "': " + Arrays.toString(values));
+                System.err.println("Error in parsing at '" + command + "': " + Arrays.toString(values));
             }
         }
 

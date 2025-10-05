@@ -1,15 +1,10 @@
 package ch.braincell.javafx.svg;
 
-import java.awt.Color;
 import java.io.IOException;
 import java.io.StringReader;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Stack;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
@@ -31,6 +26,9 @@ import ch.braincell.javafx.svg.elem.SVGPolyline;
 import ch.braincell.javafx.svg.elem.SVGRectangle;
 import ch.braincell.javafx.svg.elem.SVGText;
 import ch.braincell.javafx.svg.elem.SVG_Path;
+import ch.braincell.javafx.svg.paint.SVGGradient;
+import ch.braincell.javafx.svg.paint.SVGLinearGradient;
+import ch.braincell.javafx.svg.paint.SVGRadialGradient;
 import javafx.event.EventHandler;
 import javafx.scene.Group;
 import javafx.scene.Node;
@@ -52,18 +50,19 @@ public class SVGLoader extends DefaultHandler {
 	private final SVGGroup group = new SVGGroup();
 	private final Map<String, SVGNode<?>> nodes = new HashMap<>();
 	private final Stack<Node> stack = new Stack<>();
-	
-	// Building CSS for Gradients
-	private Map<String, List<String>> gradientStops = new HashMap<>();
-	private Map<String, Attributes> gradientAttrs = new HashMap<>();
-	private Map<String, String> gradientTypes = new HashMap<>();
 
-	private List<String> currentStops;
-	private StringBuilder currentCss;
-	private String currentId;
-	private boolean inLinear = false;
-	private boolean inRadial = false;
-	
+	// Building CSS for Gradients
+	SVGGradient gradient = null;
+//	private Map<String, List<String>> gradientStops = new HashMap<>();
+//	private Map<String, Attributes> gradientAttrs = new HashMap<>();
+//	private Map<String, String> gradientTypes = new HashMap<>();
+
+//	private List<String> currentStops;
+//	private StringBuilder currentCss;
+//	private String currentId;
+//	private boolean inLinear = false;
+//	private boolean inRadial = false;
+
 	private EventHandler<? super MouseEvent> mouseEvent = null;
 
 	public SVGLoader() {
@@ -151,57 +150,19 @@ public class SVGLoader extends DefaultHandler {
 			case "title" -> {
 			}
 			case "linearGradient" -> {
-				inLinear = true;
-				currentId = attributes.getValue("id");
-				gradientAttrs.put(currentId, attributes);
-				gradientTypes.put(currentId, "linear");
-
-				String x1 = attributes.getValue("x1");
-				String y1 = attributes.getValue("y1");
-				String x2 = attributes.getValue("x2");
-				String y2 = attributes.getValue("y2");
-
-				currentCss = new StringBuilder("linear-gradient(from ")
-						.append(x1).append(" ").append(y1).append(" to ")
-						.append(x2).append(" ").append(y2).append(", ");
-				currentStops = new ArrayList<>();
+				if (gradient != null)
+					throw new SAXException("Gradients can't be intertwined: " + attributes);
+				gradient = new SVGLinearGradient(attributes);
 			}
 			case "radialGradient" -> {
-				inRadial = true;
-				currentId = attributes.getValue("id");
-				gradientAttrs.put(currentId, attributes);
-				gradientTypes.put(currentId, "radial");
-
-				String cx = attributes.getValue("cx");
-				String cy = attributes.getValue("cy");
-				String r = attributes.getValue("r");
-				String fx = attributes.getValue("fx");
-				String fy = attributes.getValue("fy");
-
-				currentCss = new StringBuilder("radial-gradient(");
-				if (fx != null && fy != null && !fx.equals(cx) && !fy.equals(cy)) {
-					double angle = Math.toDegrees(Math.atan2(Double.parseDouble(fy) - Double.parseDouble(cy),
-							Double.parseDouble(fx) - Double.parseDouble(cx)));
-					double dist = Math.hypot(Double.parseDouble(fx) - Double.parseDouble(cx),
-							Double.parseDouble(fy) - Double.parseDouble(cy));
-					currentCss.append(String.format("focus-angle %.1fdeg, focus-distance %.1f%%, ", angle, dist * 100));
-				}
-				String radius = r != null ? r + "px" : "100%"; // radius benötigt Einheit
-				currentCss.append("center ").append(cx).append(" ").append(cy)
-						.append(", radius ").append(radius).append(", ");
-				currentStops = new ArrayList<>();
+				if (gradient != null)
+					throw new SAXException("Gradients can't be intertwined: " + attributes);
+				gradient = new SVGRadialGradient(attributes);
 			}
 			case "stop" -> {
-				String offset = attributes.getValue("offset");
-				String style = attributes.getValue("style");
-				String stopColor = extractStyleValue(style, "stop-color");
-				String stopOpacity = extractStyleValue(style, "stop-opacity");
-
-				if (stopColor == null) stopColor = attributes.getValue("stop-color");
-				if (stopOpacity == null) stopOpacity = attributes.getValue("stop-opacity");
-
-				String color = toHex(stopColor, stopOpacity);
-				currentStops.add(color + " " + offset);
+				if (gradient == null)
+					throw new SAXException("Gradient not open but stops defined: " + attributes);
+				gradient.stop(attributes);
 			}
 			}
 		}
@@ -239,36 +200,40 @@ public class SVGLoader extends DefaultHandler {
 
 	@Override
 	public void endElement(String uri, String localName, String qName) throws SAXException {
-		if ((inLinear && qName.equals("linearGradient")) || (inRadial && qName.equals("radialGradient"))) {
-			Attributes attrs = gradientAttrs.get(currentId);
-			String href = attrs != null ? attrs.getValue("xlink:href") : null;
-
-			if (href != null && href.startsWith("#")) {
-				String refId = href.substring(1);
-				List<String> inheritedStops = gradientStops.get(refId);
-				if (inheritedStops != null) {
-					for (String stop : inheritedStops) {
-						currentCss.append(stop).append(", ");
-					}
-				}
-			}
-
-			for (String stop : currentStops) {
-				currentCss.append(stop).append(", ");
-			}
-
-			// letztes Komma entfernen
-			int lastComma = currentCss.lastIndexOf(", ");
-			if (lastComma != -1)
-				currentCss.delete(lastComma, currentCss.length());
-
-			currentCss.append(")");
-			paintServer.put(currentId, currentCss.toString());
-
-			gradientStops.put(currentId, new ArrayList<>(currentStops));
-
-			inLinear = inRadial = false;
-		}
+//		if (gradient !=  null) {
+//			paintServer.put(gradient.getId(), gradient.end());
+//			gradient = null;
+//		}
+//		if ((inLinear && qName.equals("linearGradient")) || (inRadial && qName.equals("radialGradient"))) {
+//			Attributes attrs = gradientAttrs.get(currentId);
+//			String href = attrs != null ? attrs.getValue("xlink:href") : null;
+//
+//			if (href != null && href.startsWith("#")) {
+//				String refId = href.substring(1);
+//				List<String> inheritedStops = gradientStops.get(refId);
+//				if (inheritedStops != null) {
+//					for (String stop : inheritedStops) {
+//						currentCss.append(stop).append(", ");
+//					}
+//				}
+//			}
+//
+//			for (String stop : currentStops) {
+//				currentCss.append(stop).append(", ");
+//			}
+//
+//			// letztes Komma entfernen
+//			int lastComma = currentCss.lastIndexOf(", ");
+//			if (lastComma != -1)
+//				currentCss.delete(lastComma, currentCss.length());
+//
+//			currentCss.append(")");
+//			paintServer.put(currentId, currentCss.toString());
+//
+//			gradientStops.put(currentId, new ArrayList<>(currentStops));
+//
+//			inLinear = inRadial = false;
+//		}
 
 		if (nodes.containsKey(qName)) {
 			Node node = stack.pop();
@@ -306,6 +271,11 @@ public class SVGLoader extends DefaultHandler {
 					buffer = null;
 				}
 				break;
+			case "linearGradient":
+			case "radialGradient":
+				paintServer.put(gradient.getId(), gradient.end());
+				gradient = null;
+				break;
 			}
 		}
 	}
@@ -334,43 +304,43 @@ public class SVGLoader extends DefaultHandler {
 		return paintServer.get(substring);
 	}
 
-	private String extractStyleValue(String style, String key) {
-		if (style == null) {
-			return null;
-		}
-		Pattern pattern = Pattern.compile("(?i)\\b" + Pattern.quote(key) + "\\b\\s*:\\s*([^;]+)");
-		Matcher matcher = pattern.matcher(style);
-		return matcher.find() ? matcher.group(1).trim() : null;
-	}
-
-	private String toHex(String colorStr, String opacityStr) {
-		if (colorStr == null) {
-			return "#000000";
-		}
-
-		Color color;
-		try {
-			if (colorStr.startsWith("rgb(")) {
-				String[] parts = colorStr.substring(4, colorStr.length() - 1).split(",");
-				int r = Integer.parseInt(parts[0].trim());
-				int g = Integer.parseInt(parts[1].trim());
-				int b = Integer.parseInt(parts[2].trim());
-				color = new Color(r, g, b);
-			} else {
-				color = Color.decode(colorStr);
-			}
-		} catch (Exception e) {
-			color = Color.BLACK;
-		}
-
-		int alpha = 255;
-		if (opacityStr != null) {
-			try {
-				alpha = (int) (Double.parseDouble(opacityStr) * 255);
-			} catch (NumberFormatException ignored) {
-			}
-		}
-
-		return String.format("#%02x%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue(), alpha);
-	}
+//	private String extractStyleValue(String style, String key) {
+//		if (style == null) {
+//			return null;
+//		}
+//		Pattern pattern = Pattern.compile("(?i)\\b" + Pattern.quote(key) + "\\b\\s*:\\s*([^;]+)");
+//		Matcher matcher = pattern.matcher(style);
+//		return matcher.find() ? matcher.group(1).trim() : null;
+//	}
+//
+//	private String toHex(String colorStr, String opacityStr) {
+//		if (colorStr == null) {
+//			return "#000000";
+//		}
+//
+//		Color color;
+//		try {
+//			if (colorStr.startsWith("rgb(")) {
+//				String[] parts = colorStr.substring(4, colorStr.length() - 1).split(",");
+//				int r = Integer.parseInt(parts[0].trim());
+//				int g = Integer.parseInt(parts[1].trim());
+//				int b = Integer.parseInt(parts[2].trim());
+//				color = new Color(r, g, b);
+//			} else {
+//				color = Color.decode(colorStr);
+//			}
+//		} catch (Exception e) {
+//			color = Color.BLACK;
+//		}
+//
+//		int alpha = 255;
+//		if (opacityStr != null) {
+//			try {
+//				alpha = (int) (Double.parseDouble(opacityStr) * 255);
+//			} catch (NumberFormatException ignored) {
+//			}
+//		}
+//
+//		return String.format("#%02x%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue(), alpha);
+//	}
 }
