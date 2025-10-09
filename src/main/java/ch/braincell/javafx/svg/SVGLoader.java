@@ -2,6 +2,7 @@ package ch.braincell.javafx.svg;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Stack;
@@ -26,6 +27,7 @@ import ch.braincell.javafx.svg.elem.SVGPolyline;
 import ch.braincell.javafx.svg.elem.SVGRectangle;
 import ch.braincell.javafx.svg.elem.SVGText;
 import ch.braincell.javafx.svg.elem.SVG_Path;
+import ch.braincell.javafx.svg.elem.attr.SVGTransform;
 import ch.braincell.javafx.svg.paint.SVGGradient;
 import ch.braincell.javafx.svg.paint.SVGLinearGradient;
 import ch.braincell.javafx.svg.paint.SVGRadialGradient;
@@ -35,6 +37,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.effect.Effect;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.transform.Transform;
 
 public class SVGLoader extends DefaultHandler {
 	private final SAXParser parser;
@@ -53,17 +56,10 @@ public class SVGLoader extends DefaultHandler {
 
 	// Building CSS for Gradients
 	SVGGradient gradient = null;
-//	private Map<String, List<String>> gradientStops = new HashMap<>();
-//	private Map<String, Attributes> gradientAttrs = new HashMap<>();
-//	private Map<String, String> gradientTypes = new HashMap<>();
-
-//	private List<String> currentStops;
-//	private StringBuilder currentCss;
-//	private String currentId;
-//	private boolean inLinear = false;
-//	private boolean inRadial = false;
 
 	private EventHandler<? super MouseEvent> mouseEvent = null;
+
+	private boolean inDefs = false;
 
 	public SVGLoader() {
 		SAXParserFactory factory = SAXParserFactory.newInstance();
@@ -130,10 +126,20 @@ public class SVGLoader extends DefaultHandler {
 		if (element != null) {
 			Node node = element.begin(attributes, mouseEvent);
 			buildDataStore(node, attributes);
+
+			// Store node in defs if inside <defs> and has an ID
+			if (inDefs && node != null) {
+				String id = attributes.getValue("id");
+				if (id != null) {
+					defs.put(id, node);
+				}
+			}
+
 			stack.push(node);
 		} else {
 			switch (qName) {
 			case "defs" -> {
+				inDefs = true;
 			}
 			case "g" -> {
 				Group beforeGroup = activeGroup;
@@ -146,6 +152,18 @@ public class SVGLoader extends DefaultHandler {
 			case "svg" -> {
 			}
 			case "use" -> {
+//				String href = attributes.getValue("xlink:href");
+//				if (href == null)
+//					href = attributes.getValue("href"); // SVG 2 fallback
+//				if (href != null && href.startsWith("#")) {
+//					String refId = href.substring(1);
+//					Node defNode = defs.get(refId);
+//					if (defNode != null) {
+//						Node clone = cloneNode(defNode); // You'll need a deep clone method
+//						applyAttributes(clone, attributes); // Positioning, transforms, etc.
+//						activeGroup.getChildren().add(clone);
+//					}
+//				}
 			}
 			case "title" -> {
 			}
@@ -166,6 +184,43 @@ public class SVGLoader extends DefaultHandler {
 			}
 			}
 		}
+	}
+
+	private Node cloneNode(Node original) {
+		for (SVGNode<?> svgNode : nodes.values()) {
+			if (svgNode.getType().isInstance(original)) {
+				return svgNode.cloneNode(original);
+			}
+		}
+		return null;
+	}
+
+	private void applyAttributes(Node node, Attributes attrs) {
+		String x = attrs.getValue("x");
+		String y = attrs.getValue("y");
+		String style = attrs.getValue("style");
+
+		// Apply x/y translation
+		if (x != null || y != null) {
+			double dx = x != null ? Double.parseDouble(x) : 0;
+			double dy = y != null ? Double.parseDouble(y) : 0;
+			node.setTranslateX(node.getTranslateX() + dx);
+			node.setTranslateY(node.getTranslateY() + dy);
+		}
+
+		// Apply transform using your parser
+		Collection<Transform> transforms = SVGTransform.transform.get(attrs);
+		if (!transforms.isEmpty()) {
+			node.getTransforms().addAll(transforms);
+		}
+
+		// Apply style
+		if (style != null) {
+			node.setStyle(style);
+		}
+
+		// Preserve data-* attributes
+		buildDataStore(node, attrs);
 	}
 
 	private String getParentStyle(Parent parent) {
@@ -200,41 +255,6 @@ public class SVGLoader extends DefaultHandler {
 
 	@Override
 	public void endElement(String uri, String localName, String qName) throws SAXException {
-//		if (gradient !=  null) {
-//			paintServer.put(gradient.getId(), gradient.end());
-//			gradient = null;
-//		}
-//		if ((inLinear && qName.equals("linearGradient")) || (inRadial && qName.equals("radialGradient"))) {
-//			Attributes attrs = gradientAttrs.get(currentId);
-//			String href = attrs != null ? attrs.getValue("xlink:href") : null;
-//
-//			if (href != null && href.startsWith("#")) {
-//				String refId = href.substring(1);
-//				List<String> inheritedStops = gradientStops.get(refId);
-//				if (inheritedStops != null) {
-//					for (String stop : inheritedStops) {
-//						currentCss.append(stop).append(", ");
-//					}
-//				}
-//			}
-//
-//			for (String stop : currentStops) {
-//				currentCss.append(stop).append(", ");
-//			}
-//
-//			// letztes Komma entfernen
-//			int lastComma = currentCss.lastIndexOf(", ");
-//			if (lastComma != -1)
-//				currentCss.delete(lastComma, currentCss.length());
-//
-//			currentCss.append(")");
-//			paintServer.put(currentId, currentCss.toString());
-//
-//			gradientStops.put(currentId, new ArrayList<>(currentStops));
-//
-//			inLinear = inRadial = false;
-//		}
-
 		if (nodes.containsKey(qName)) {
 			Node node = stack.pop();
 			if (buffer != null) {
@@ -242,46 +262,60 @@ public class SVGLoader extends DefaultHandler {
 				svgNode.end(node, buffer.toString());
 				buffer = null;
 			}
-			// add ID of group if node has not itself an ID.
-			if (node.getId() == null) {
-				node.setId(getParentId(activeGroup));
+
+			// check if the node is in the "defs" area.
+			if (!inDefs) {
+				// add ID of group if node has not itself an ID.
+				if (node.getId() == null) {
+					node.setId(getParentId(activeGroup));
+				}
+				// add CSS from parent as it is not inherited in JavaFX from the parent
+				if (node.getStyle().isBlank()) {
+					node.setStyle(getParentStyle(activeGroup));
+				}
+				activeGroup.getChildren().add(node);
 			}
-			// add CSS from parent as it is not inherited in JavaFX from the parent
-			if (node.getStyle().isBlank()) {
-				node.setStyle(getParentStyle(activeGroup));
-			}
-			activeGroup.getChildren().add(node);
 		} else {
 			switch (qName) {
-			case "defs":
-				break;
-			case "g":
-				Parent parent = activeGroup.getParent();
-				activeGroup = (Group) parent;
-				break;
-			case "set":
-				break;
-			case "svg":
-				break;
-			case "use":
-				break;
-			case "title":
+			case "defs" -> {
+				inDefs = false;
+			}
+			case "g" -> {
+				if (!inDefs) {
+					Parent parent = activeGroup.getParent();
+					activeGroup = (Group) parent;
+				}
+			}
+			case "set" -> {
+
+			}
+			case "svg" -> {
+
+			}
+			case "use" -> {
+
+			}
+			case "title" -> {
 				if (!buffer.isEmpty()) {
 					root.getProperties().put("data-title", buffer.toString());
 					buffer = null;
 				}
-				break;
-			case "linearGradient":
-			case "radialGradient":
+			}
+			case "linearGradient" -> {
 				paintServer.put(gradient.getId(), gradient.end());
 				gradient = null;
-				break;
+			}
+			case "radialGradient" -> {
+				paintServer.put(gradient.getId(), gradient.end());
+				gradient = null;
+			}
 			}
 		}
 	}
 
 	@Override
 	public void endDocument() throws SAXException {
+		SVGGradient.clear(); // clear the stored SVG Gradients.
 		super.endDocument();
 	}
 
@@ -303,44 +337,4 @@ public class SVGLoader extends DefaultHandler {
 	public static String getPaintServer(String substring) {
 		return paintServer.get(substring);
 	}
-
-//	private String extractStyleValue(String style, String key) {
-//		if (style == null) {
-//			return null;
-//		}
-//		Pattern pattern = Pattern.compile("(?i)\\b" + Pattern.quote(key) + "\\b\\s*:\\s*([^;]+)");
-//		Matcher matcher = pattern.matcher(style);
-//		return matcher.find() ? matcher.group(1).trim() : null;
-//	}
-//
-//	private String toHex(String colorStr, String opacityStr) {
-//		if (colorStr == null) {
-//			return "#000000";
-//		}
-//
-//		Color color;
-//		try {
-//			if (colorStr.startsWith("rgb(")) {
-//				String[] parts = colorStr.substring(4, colorStr.length() - 1).split(",");
-//				int r = Integer.parseInt(parts[0].trim());
-//				int g = Integer.parseInt(parts[1].trim());
-//				int b = Integer.parseInt(parts[2].trim());
-//				color = new Color(r, g, b);
-//			} else {
-//				color = Color.decode(colorStr);
-//			}
-//		} catch (Exception e) {
-//			color = Color.BLACK;
-//		}
-//
-//		int alpha = 255;
-//		if (opacityStr != null) {
-//			try {
-//				alpha = (int) (Double.parseDouble(opacityStr) * 255);
-//			} catch (NumberFormatException ignored) {
-//			}
-//		}
-//
-//		return String.format("#%02x%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue(), alpha);
-//	}
 }

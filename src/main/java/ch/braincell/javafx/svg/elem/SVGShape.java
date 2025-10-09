@@ -8,13 +8,11 @@ import org.xml.sax.Attributes;
 
 import ch.braincell.javafx.svg.elem.attr.SVGDouble;
 import ch.braincell.javafx.svg.elem.attr.SVGObject;
-import ch.braincell.javafx.svg.elem.attr.SVGTransform;
 import ch.braincell.javafx.svg.elem.attr.SVGType;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Shape;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
-import javafx.scene.transform.Transform;
 
 public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	protected final static SVGObject<Paint> stroke = new SVGObject<>("stroke", SVGType.toPaint);
@@ -48,7 +46,6 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	});
 	
 	protected final static SVGObject<String> textDecoration = new SVGObject<>("text-decoration", SVGType.toString);
-	protected final static SVGObject<Collection<Transform>> transforms = new SVGTransform();
 	
 	protected SVGShape(String qName) {
 		super(qName);
@@ -57,15 +54,36 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	@Override
 	public SHAPE begin(Attributes attributes) {
 		SHAPE shape = super.begin(attributes);
-		shape.setFill(fill.get(attributes));
+		
+		Paint fillPaint = fill.get(attributes);
+		Paint strokePaint = stroke.get(attributes);
+		// Apply SVG defaults if both are missing
+		if (fillPaint == null && strokePaint == null) {
+			fillPaint = javafx.scene.paint.Color.BLACK;
+		}
+		shape.setFill(fillPaint);
+		shape.setStroke(strokePaint);
+
 		opacity.set(shape.opacityProperty(), attributes);
-		shape.setStroke(stroke.get(attributes));
 		shape.setStrokeLineCap(strokeLineCap.get(attributes, StrokeLineCap.BUTT));
 		shape.setStrokeLineJoin(strokeLineJoin.get(attributes));
 		strokeMiterLimit.set(shape.strokeMiterLimitProperty(), attributes);
 		strokeWidth.set(shape.strokeWidthProperty(), attributes);
-		shape.getTransforms().addAll(transforms.get(attributes));
 		return shape;
 	}
 
+	protected final SHAPE cloneNodeOriginal(SHAPE original) {
+		SHAPE clone = cloneShape(original);
+		clone.setFill(original.getFill());
+		clone.setOpacity(original.getOpacity());
+		clone.setStroke(original.getStroke());
+		clone.setStrokeLineCap(original.getStrokeLineCap());
+		clone.setStrokeLineJoin(original.getStrokeLineJoin());
+		clone.setStrokeMiterLimit(original.getStrokeMiterLimit());
+		clone.setStrokeWidth(original.getStrokeWidth());
+
+		return clone;
+	}
+
+	protected abstract SHAPE cloneShape(SHAPE original);
 }

@@ -18,4 +18,18 @@ public class SVGCircle extends SVGShape<Circle> {
 		r.set(circle.radiusProperty(), attributes);
 		return circle;
 	}
+
+	@Override
+	public Class<Circle> getType() {
+		return Circle.class;
+	}
+
+	@Override
+	protected Circle cloneShape(Circle original) {
+		Circle clone = new Circle();
+		clone.setCenterX(original.getCenterX());
+		clone.setCenterY(original.getCenterY());
+		clone.setRadius(original.getRadius());
+		return clone;
+	}
 }

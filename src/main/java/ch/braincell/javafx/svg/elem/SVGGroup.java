@@ -17,4 +17,15 @@ public class SVGGroup extends SVGNode<Group> {
 		return group;
 	}
 
+	@Override
+	public Class<Group> getType() {
+		return Group.class;
+	}
+
+	@Override
+	protected Group cloneNodeOriginal(Group original) {
+		Group clone = new Group();
+		return clone;
+	}
+
 }

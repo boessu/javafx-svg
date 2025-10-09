@@ -21,4 +21,5 @@ public abstract class SVGElement<TYPE> {
 
 	protected abstract TYPE create(Attributes attributes);
 	public abstract void end(TYPE element, String text);
+	public abstract Class<TYPE> getType();
 }

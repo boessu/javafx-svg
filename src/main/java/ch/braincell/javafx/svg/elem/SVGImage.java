@@ -22,4 +22,18 @@ public class SVGImage extends SVGNode<ImageView> {
 		return imageView;
 	}
 
+	@Override
+	public Class<ImageView> getType() {
+		return ImageView.class;
+	}
+
+	@Override
+	protected ImageView cloneNodeOriginal(ImageView original) {
+		ImageView clone = new ImageView(original.getImage());
+		clone.setX(original.getX());
+		clone.setY(original.getY());
+		clone.setFitWidth(original.getFitWidth());
+		clone.setFitHeight(original.getFitHeight());
+		return clone;
+	}
 }

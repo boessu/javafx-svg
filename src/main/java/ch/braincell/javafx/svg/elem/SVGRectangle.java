@@ -22,4 +22,21 @@ public class SVGRectangle extends SVGShape<Rectangle>{
 		
 		return rect;
 	}
+
+	@Override
+	public Class<Rectangle> getType() {
+		return Rectangle.class;
+	}
+
+	@Override
+	protected Rectangle cloneShape(Rectangle original) {
+		Rectangle clone = new Rectangle();
+		clone.setX(original.getX());
+		clone.setY(original.getY());
+		clone.setWidth(original.getWidth());
+		clone.setHeight(original.getHeight());
+		clone.setArcWidth(original.getWidth());
+		clone.setArcHeight(original.getHeight());
+		return clone;
+	}
 }

@@ -17,4 +17,16 @@ public class SVGPolyline extends SVGShape<Polyline> {
 		return polyline;
 	}
 
+	@Override
+	public Class<Polyline> getType() {
+		return Polyline.class;
+	}
+
+	@Override
+	protected Polyline cloneShape(Polyline original) {
+		Polyline clone = new Polyline();
+		clone.getPoints().addAll(original.getPoints());
+		return clone;
+	}
+
 }

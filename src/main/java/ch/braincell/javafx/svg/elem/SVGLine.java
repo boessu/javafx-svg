@@ -20,4 +20,19 @@ public class SVGLine extends SVGShape<Line>{
 		return line;
 	}
 
+	@Override
+	public Class<Line> getType() {
+		return Line.class;
+	}
+
+	@Override
+	protected Line cloneShape(Line original) {
+		Line clone = new Line();
+		clone.setStartX(original.getStartX());
+		clone.setStartY(original.getStartY());
+		clone.setEndX(original.getEndX());
+		clone.setEndY(original.getEndY());
+		return clone;
+	}
+
 }

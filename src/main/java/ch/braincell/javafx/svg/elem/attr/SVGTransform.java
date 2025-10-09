@@ -84,12 +84,13 @@ import javafx.scene.transform.Translate;
  */
 public class SVGTransform extends SVGObject<Collection<Transform>> {
 
-	public static final SVGTransform toTransform = new SVGTransform();
-
+	public static final SVGTransform transform = new SVGTransform("transform");
+	public static final SVGTransform gradientTransform = new SVGTransform("gradientTransform");
+	
 	private static final Pattern commandPattern = Pattern.compile("(\\w+)\\s*\\(([^)]+)\\)");
 
-	public SVGTransform() {
-        super("transform", SVGTransform::parseTransform);
+	public SVGTransform(String attributeName) {
+        super(attributeName, SVGTransform::parseTransform);
 	}
 
     private static Collection<Transform> parseTransform(String input) {

@@ -20,4 +20,19 @@ public class SVGEllipse extends SVGShape<Ellipse> {
 		return ellipse;
 	}
 
+	@Override
+	public Class<Ellipse> getType() {
+		return Ellipse.class;
+	}
+
+	@Override
+	protected Ellipse cloneShape(Ellipse original) {
+		Ellipse clone = new Ellipse();
+		clone.setCenterX(original.getCenterX());
+		clone.setCenterY(original.getCenterY());
+		clone.setRadiusX(original.getRadiusX());
+		clone.setRadiusY(original.getRadiusY());
+		return clone;
+	}
+
 }

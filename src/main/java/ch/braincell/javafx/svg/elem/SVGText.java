@@ -43,4 +43,21 @@ public class SVGText extends SVGShape<Text> {
 				fxtext.setFill(Color.BLACK);
 		}
 	}
+
+	@Override
+	public Class<Text> getType() {
+		return Text.class;
+	}
+
+	@Override
+	protected Text cloneShape(Text original) {
+		Text clone = new Text();
+		clone.setX(original.getX());
+		clone.setY(original.getY());
+		clone.setFont(original.getFont());
+		clone.setStrikethrough(original.isStrikethrough());
+		clone.setUnderline(original.isUnderline());
+		clone.setText(original.getText());
+		return clone;
+	}
 }

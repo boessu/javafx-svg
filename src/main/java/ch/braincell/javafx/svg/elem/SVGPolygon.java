@@ -17,4 +17,16 @@ public class SVGPolygon extends SVGShape<Polygon> {
 		return polygon;
 	}
 
+	@Override
+	public Class<Polygon> getType() {
+		return Polygon.class;
+	}
+
+	@Override
+	protected Polygon cloneShape(Polygon original) {
+		Polygon clone = new Polygon();
+		clone.getPoints().addAll(original.getPoints());
+		return clone;
+	}
+
 }

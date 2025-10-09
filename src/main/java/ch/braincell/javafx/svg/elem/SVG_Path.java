@@ -20,4 +20,16 @@ public class SVG_Path extends SVGShape<SVGPath> {
 		return path;
 	}
 
+	@Override
+	public Class<SVGPath> getType() {
+		return SVGPath.class;
+	}
+
+	@Override
+	protected SVGPath cloneShape(SVGPath original) {
+		SVGPath clone = new SVGPath();
+		clone.setContent(original.getContent());
+		return clone;
+	}
+
 }

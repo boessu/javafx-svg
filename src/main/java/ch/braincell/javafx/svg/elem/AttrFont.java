@@ -33,4 +33,9 @@ public class AttrFont extends SVGElement<Font> {
 	public void end(Font element, String text) {
 		// do nothing.
 	}
+
+	@Override
+	public Class<Font> getType() {
+		return Font.class;
+	}
 }
