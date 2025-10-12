@@ -2,6 +2,8 @@ package ch.braincell.javafx.svg.elem;
 
 import org.xml.sax.Attributes;
 
+import ch.braincell.javafx.svg.elem.attr.SVGObject;
+import ch.braincell.javafx.svg.elem.attr.SVGType;
 import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
@@ -9,7 +11,7 @@ import javafx.scene.text.Text;
 public class SVGText extends SVGShape<Text> {
 
 	AttrFont font = new AttrFont();
-
+	
 	public SVGText() {
 		super("text");
 	}

@@ -11,21 +11,17 @@ public class SVGRadialGradient extends SVGGradient {
 	}
 
 	@Override
-	public StringBuilder startGradient(Attributes attributes) {
+	public StringBuilder startGradient(Attributes attributes, boolean proportional) {
 		String cx = attributes.getValue("cx");
 		String cy = attributes.getValue("cy");
 		String r = attributes.getValue("r");
 		String fx = attributes.getValue("fx");
 		String fy = attributes.getValue("fy");
-		String spreadMethod = attributes.getValue("spreadMethod");
-		String gradientUnits = attributes.getValue("gradientUnits");
 
-		boolean proportional = !"userSpaceOnUse".equalsIgnoreCase(gradientUnits);
-
-		double cxVal = parseCoord(cx, proportional);
-		double cyVal = parseCoord(cy, proportional);
-		double fxVal = fx != null ? parseCoord(fx, proportional) : cxVal;
-		double fyVal = fy != null ? parseCoord(fy, proportional) : cyVal;
+		double cxVal = parseCoord(cx, 0.5);
+		double cyVal = parseCoord(cy, 0.5);
+		double fxVal = fx != null ? parseCoord(fx, 0.5) : cxVal;
+		double fyVal = fy != null ? parseCoord(fy, 0.5) : cyVal;
 
 		// Apply gradientTransform using shared utility
 		Point2D center = applyGradientTransform(attributes, cxVal, cyVal);
@@ -39,14 +35,9 @@ public class SVGRadialGradient extends SVGGradient {
 			currentCss.append(String.format("focus-angle %.1fdeg, focus-distance %.1f%%, ", angle, dist * 100));
 		}
 
-		String radius = formatRadius(r, proportional);
-		currentCss.append("center ").append(formatCoord(center.getX(), proportional)).append(" ").append(formatCoord(center.getY(), proportional))
+		String radius = formatRadius(r, 0.5);
+		currentCss.append("center ").append(formatCoord(center.getX())).append(" ").append(formatCoord(center.getY()))
 				.append(", radius ").append(radius).append(", ");
-
-		if (spreadMethod != null) {
-			currentCss.append("repeat".equalsIgnoreCase(spreadMethod) ? "repeat, "
-					: "reflect".equalsIgnoreCase(spreadMethod) ? "reflect, " : "");
-		}
 
 		return currentCss;
 	}

@@ -1,6 +1,5 @@
 package ch.braincell.javafx.svg.paint;
 
-import javafx.scene.paint.Color;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -12,6 +11,7 @@ import java.util.regex.Pattern;
 import org.xml.sax.Attributes;
 
 import ch.braincell.javafx.svg.elem.attr.SVGTransform;
+import ch.braincell.javafx.svg.elem.attr.SVGType;
 import javafx.geometry.Point2D;
 import javafx.scene.transform.Transform;
 
@@ -20,12 +20,21 @@ public abstract class SVGGradient {
 	private final String Id;
 	private final Attributes gradientAttributes;
 	private final List<String> currentStops;
+	private boolean proportional;
 	private static Map<String, List<String>> gradientStops = new HashMap<>(); // TODO: there should be a better solution
 																				// than this
 
 	public SVGGradient(String qName, Attributes attributes) {
 		Id = attributes.getValue("id");
-		Css = startGradient(attributes);
+		String gradientUnits = attributes.getValue("gradientUnits");
+		String spreadMethod = attributes.getValue("spreadMethod");
+
+		proportional = !"userSpaceOnUse".equalsIgnoreCase(gradientUnits);
+		Css = startGradient(attributes, proportional);
+		if (spreadMethod != null) {
+			Css.append("repeat".equalsIgnoreCase(spreadMethod) ? "repeat, "
+					: "reflect".equalsIgnoreCase(spreadMethod) ? "reflect, " : "");
+		}
 		this.gradientAttributes = attributes;
 		currentStops = new ArrayList<>();
 	}
@@ -44,7 +53,7 @@ public abstract class SVGGradient {
 		if (stopOpacity == null)
 			stopOpacity = stopAttributes.getValue("stop-opacity");
 
-		String color = toHex(stopColor, stopOpacity);
+		String color = SVGType.toHexColor.apply(stopColor, stopOpacity);
 		currentStops.add(color + " " + offset);
 	}
 
@@ -94,51 +103,6 @@ public abstract class SVGGradient {
 		return matcher.find() ? matcher.group(1).trim() : null;
 	}
 
-	protected String toHex(String colorStr, String opacityStr) {
-		if (colorStr == null || colorStr.isEmpty()) {
-			return "#000000ff";
-		}
-
-		Color color;
-		try {
-			// If colorStr includes alpha (e.g., rgba or #rrggbbaa), parse it directly
-			color = Color.web(colorStr);
-		} catch (Exception e) {
-			// Fallback for rgb(...) or named colors
-			try {
-				if (colorStr.startsWith("rgb(")) {
-					String[] parts = colorStr.substring(4, colorStr.length() - 1).split(",");
-					int r = Integer.parseInt(parts[0].trim());
-					int g = Integer.parseInt(parts[1].trim());
-					int b = Integer.parseInt(parts[2].trim());
-					color = Color.rgb(r, g, b);
-				} else {
-					color = Color.web(colorStr); // handles named colors like "red"
-				}
-			} catch (Exception ex) {
-				color = Color.BLACK;
-			}
-		}
-
-		// Apply stop-opacity if present
-		double alpha = color.getOpacity(); // default from parsed color
-		if (opacityStr != null && !opacityStr.isEmpty()) {
-			try {
-				alpha = Double.parseDouble(opacityStr);
-			} catch (NumberFormatException ignored) {
-			}
-		}
-
-		color = new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
-
-		int r = (int) Math.round(color.getRed() * 255);
-		int g = (int) Math.round(color.getGreen() * 255);
-		int b = (int) Math.round(color.getBlue() * 255);
-		int a = (int) Math.round(color.getOpacity() * 255);
-
-		return String.format("#%02x%02x%02x%02x", r, g, b, a);
-	}
-
 	public Attributes getAttributes() {
 		return gradientAttributes;
 	}
@@ -147,9 +111,9 @@ public abstract class SVGGradient {
 		return currentStops;
 	}
 
-	protected double parseCoord(String value, boolean proportional) {
+	protected double parseCoord(String value, double defaultValuePercent) {
 		if (value == null || value.isEmpty())
-			return 0.5;
+			return proportional ? defaultValuePercent : 100 * defaultValuePercent;
 		value = value.trim();
 		try {
 			if (value.endsWith("%")) {
@@ -163,17 +127,13 @@ public abstract class SVGGradient {
 		}
 	}
 
-	private String formatPercent(double value) {
-		return String.format("%.1f%%", value * 100);
+	protected String formatCoord(double value) {
+		return proportional ? String.format("%.1f%%", value * 100) : String.format("%.1fpx", value);
 	}
 
-	protected String formatCoord(double value, boolean proportional) {
-		return proportional ? formatPercent(value) : String.format("%.1fpx", value);
-	}
-
-	protected String formatRadius(String r, boolean proportional) {
+	protected String formatRadius(String r, double defaultValuePercent) {
 		if (r == null || r.isEmpty())
-			return proportional ? "100%" : "100px";
+			return proportional ? String.format("%.1f%%", defaultValuePercent * 100) : String.format("%.1fpx", 100 * defaultValuePercent);
 
 		r = r.trim();
 		if (r.endsWith("%") || r.endsWith("px"))
@@ -212,5 +172,5 @@ public abstract class SVGGradient {
 		}
 	}
 
-	public abstract StringBuilder startGradient(Attributes attributes);
+	public abstract StringBuilder startGradient(Attributes attributes, boolean proportional);
 }

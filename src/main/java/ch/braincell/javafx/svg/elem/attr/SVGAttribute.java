@@ -4,6 +4,8 @@ import java.util.function.Function;
 
 import org.xml.sax.Attributes;
 
+import javafx.beans.value.WritableValue;
+
 public abstract class SVGAttribute<TYPE> {
 	private final String attribute;
 	private final Function<String, TYPE> convert;
@@ -19,8 +21,24 @@ public abstract class SVGAttribute<TYPE> {
 	
 	protected TYPE get(Attributes attributes, TYPE defaultValue) {
 		String value = attributes.getValue(attribute);
-		if (value != null && !value.toLowerCase().equals("none"))
+		if (isNone(attributes))
+			return null;
+		else if (value != null)
 			return convert.apply(value);
 		return defaultValue;
+	}
+	
+	public boolean set(WritableValue<TYPE> property, Attributes attributes) {
+		TYPE result = get(attributes);
+		if (result != null) {
+			property.setValue(result);
+			return true;
+		}
+		return false;
+	}
+	
+	public boolean isNone(Attributes attributes) {
+		String value = attributes.getValue(attribute);
+		return value != null && value.toLowerCase().equals("none");
 	}
 }

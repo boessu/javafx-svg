@@ -5,6 +5,7 @@ import java.util.function.Function;
 import org.xml.sax.Attributes;
 
 import javafx.beans.value.WritableNumberValue;
+import javafx.beans.value.WritableValue;
 
 public abstract class SVGNumberAttr<TYPE extends Number> extends SVGAttribute<TYPE>{
 
@@ -12,12 +13,8 @@ public abstract class SVGNumberAttr<TYPE extends Number> extends SVGAttribute<TY
 		super(qName, convert);
 	}
 
+	@SuppressWarnings("unchecked")
 	public boolean set(WritableNumberValue number, Attributes attributes) {
-		TYPE result = get(attributes);
-		if (result != null) {
-			number.setValue(result);
-			return true;
-		}
-		return false;
+		return super.set((WritableValue<TYPE>) number, attributes);
 	}
 }

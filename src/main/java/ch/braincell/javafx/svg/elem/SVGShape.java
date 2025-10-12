@@ -9,6 +9,7 @@ import org.xml.sax.Attributes;
 import ch.braincell.javafx.svg.elem.attr.SVGDouble;
 import ch.braincell.javafx.svg.elem.attr.SVGObject;
 import ch.braincell.javafx.svg.elem.attr.SVGType;
+import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Shape;
 import javafx.scene.shape.StrokeLineCap;
@@ -16,10 +17,8 @@ import javafx.scene.shape.StrokeLineJoin;
 
 public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	protected final static SVGObject<Paint> stroke = new SVGObject<>("stroke", SVGType.toPaint);
-	protected final static SVGDouble strokeDashOffset = new SVGDouble("stroke-dashoffset",
-			SVGType.toDouble);
-	protected final static SVGDouble strokeMiterLimit = new SVGDouble("stroke-miterlimit",
-			SVGType.toDouble);
+	protected final static SVGDouble strokeDashOffset = new SVGDouble("stroke-dashoffset", SVGType.toDouble);
+	protected final static SVGDouble strokeMiterLimit = new SVGDouble("stroke-miterlimit", SVGType.toDouble);
 	protected final static SVGDouble strokeWidth = new SVGDouble("stroke-width", SVGType.toDouble);
 	protected final static SVGObject<StrokeLineCap> strokeLineCap = new SVGObject<>("stroke-linecap",
 			t -> StrokeLineCap.valueOf(t.toUpperCase()));
@@ -44,9 +43,8 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 		}
 		return pointz;
 	});
-	
 	protected final static SVGObject<String> textDecoration = new SVGObject<>("text-decoration", SVGType.toString);
-	
+
 	protected SVGShape(String qName) {
 		super(qName);
 	}
@@ -54,12 +52,13 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	@Override
 	public SHAPE begin(Attributes attributes) {
 		SHAPE shape = super.begin(attributes);
-		
+
 		Paint fillPaint = fill.get(attributes);
 		Paint strokePaint = stroke.get(attributes);
-		// Apply SVG defaults if both are missing
-		if (fillPaint == null && strokePaint == null) {
-			fillPaint = javafx.scene.paint.Color.BLACK;
+		
+		// TODO: default is black if fill and stroke are null and the fill value is not set to "none")
+		if (fillPaint == null && strokePaint == null && !fill.isNone(attributes)) {
+			fillPaint = Color.BLACK;
 		}
 		shape.setFill(fillPaint);
 		shape.setStroke(strokePaint);

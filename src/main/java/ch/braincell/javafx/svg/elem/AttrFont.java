@@ -8,6 +8,9 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
 
+/**
+ * TODO: Should be more of a sort of an SVGObject like SVGTransform?
+ */
 public class AttrFont extends SVGElement<Font> {
 	protected final static SVGObject<String> fontFamily = new SVGObject<>("font-family", SVGType.toString);
 	protected final static SVGObject<FontWeight> fontWeight = new SVGObject<>("font-weight",
