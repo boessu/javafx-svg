@@ -1,6 +1,6 @@
 package ch.braincell.javafx.svg.elem;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 import javafx.scene.shape.Circle;
 
@@ -11,7 +11,7 @@ public class SVGCircle extends SVGShape<Circle> {
 	}
 
 	@Override
-	protected Circle create(Attributes attributes) {
+	protected Circle create(Map<String, String> attributes) {
 		Circle circle = new Circle();
 		cx.set(circle.centerXProperty(), attributes);
 		cy.set(circle.centerYProperty(), attributes);

@@ -1,20 +1,20 @@
 package ch.braincell.javafx.svg.paint;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 import javafx.geometry.Point2D;
 
 public class SVGLinearGradient extends SVGGradient {
-	public SVGLinearGradient(Attributes attributes) {
+	public SVGLinearGradient(Map<String, String> attributes) {
 		super("linearGradient", attributes);
 	}
 
 	@Override
-	public StringBuilder startGradient(Attributes attributes, boolean proportional) {
-		String x1 = attributes.getValue("x1");
-		String y1 = attributes.getValue("y1");
-		String x2 = attributes.getValue("x2");
-		String y2 = attributes.getValue("y2");
+	public StringBuilder startGradient(Map<String, String> attributes, boolean proportional) {
+		String x1 = attributes.get("x1");
+		String y1 = attributes.get("y1");
+		String x2 = attributes.get("x2");
+		String y2 = attributes.get("y2");
 
 		double x1Val = parseCoord(x1, 0.0);
 		double y1Val = parseCoord(y1, 0.0);

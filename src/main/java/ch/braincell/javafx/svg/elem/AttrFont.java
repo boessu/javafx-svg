@@ -1,6 +1,6 @@
 package ch.braincell.javafx.svg.elem;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 import ch.braincell.javafx.svg.elem.attr.SVGObject;
 import ch.braincell.javafx.svg.elem.attr.SVGType;
@@ -24,7 +24,7 @@ public class AttrFont extends SVGElement<Font> {
 	}
 
 	@Override
-	protected Font create(Attributes attributes) {
+	protected Font create(Map<String, String> attributes) {
 		return Font.font(//
 				fontFamily.get(attributes), //
 				fontWeight.get(attributes, FontWeight.NORMAL), //

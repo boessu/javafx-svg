@@ -1,6 +1,6 @@
 package ch.braincell.javafx.svg.elem;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 import javafx.scene.shape.Polyline;
 
@@ -11,7 +11,7 @@ public class SVGPolyline extends SVGShape<Polyline> {
 	}
 
 	@Override
-	protected Polyline create(Attributes attributes) {
+	protected Polyline create(Map<String, String> attributes) {
 		Polyline polyline = new Polyline();
 		polyline.getPoints().addAll(points.get(attributes));
 		return polyline;

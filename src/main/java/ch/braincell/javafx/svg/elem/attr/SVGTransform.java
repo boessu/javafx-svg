@@ -5,10 +5,9 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import org.xml.sax.Attributes;
 
 import javafx.scene.transform.Affine;
 import javafx.scene.transform.Rotate;
@@ -154,7 +153,7 @@ public class SVGTransform extends SVGObject<Collection<Transform>> {
         return transforms;
     }
 
-    public Collection<Transform> get(Attributes attributes) {
+    public Collection<Transform> get(Map<String, String> attributes) {
         return get(attributes, List.of());
     }
 }

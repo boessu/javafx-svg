@@ -1,6 +1,6 @@
 package ch.braincell.javafx.svg.elem;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 public abstract class SVGElement<TYPE> {
 
@@ -14,12 +14,12 @@ public abstract class SVGElement<TYPE> {
 		return qName;
 	}
 
-	public TYPE begin(Attributes attributes) {
+	public TYPE begin(Map<String, String> attributes) {
 		TYPE result = create(attributes);
 		return result;
 	}
 
-	protected abstract TYPE create(Attributes attributes);
+	protected abstract TYPE create(Map<String, String>  attributes);
 	public abstract void end(TYPE element, String text);
 	public abstract Class<TYPE> getType();
 }

@@ -1,8 +1,7 @@
 package ch.braincell.javafx.svg.elem.attr;
 
+import java.util.Map;
 import java.util.function.Function;
-
-import org.xml.sax.Attributes;
 
 import javafx.beans.value.WritableValue;
 
@@ -15,12 +14,12 @@ public abstract class SVGAttribute<TYPE> {
 		this.convert = convert;
 	}
 	
-	protected TYPE get(Attributes attributes) {
+	public TYPE get(Map<String, String> attributes) {
 		return get(attributes, null);
 	}
 	
-	protected TYPE get(Attributes attributes, TYPE defaultValue) {
-		String value = attributes.getValue(attribute);
+	public TYPE get(Map<String, String> attributes, TYPE defaultValue) {
+		String value = attributes.get(attribute);
 		if (isNone(attributes))
 			return null;
 		else if (value != null)
@@ -28,7 +27,7 @@ public abstract class SVGAttribute<TYPE> {
 		return defaultValue;
 	}
 	
-	public boolean set(WritableValue<TYPE> property, Attributes attributes) {
+	public boolean set(WritableValue<TYPE> property, Map<String, String> attributes) {
 		TYPE result = get(attributes);
 		if (result != null) {
 			property.setValue(result);
@@ -37,8 +36,8 @@ public abstract class SVGAttribute<TYPE> {
 		return false;
 	}
 	
-	public boolean isNone(Attributes attributes) {
-		String value = attributes.getValue(attribute);
+	public boolean isNone(Map<String, String> attributes) {
+		String value = attributes.get(attribute);
 		return value != null && value.toLowerCase().equals("none");
 	}
 }

@@ -8,8 +8,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.xml.sax.Attributes;
-
 import ch.braincell.javafx.svg.elem.attr.SVGTransform;
 import ch.braincell.javafx.svg.elem.attr.SVGType;
 import javafx.geometry.Point2D;
@@ -18,16 +16,16 @@ import javafx.scene.transform.Transform;
 public abstract class SVGGradient {
 	private StringBuilder Css;
 	private final String Id;
-	private final Attributes gradientAttributes;
+	private final Map<String, String> gradientAttributes;
 	private final List<String> currentStops;
 	private boolean proportional;
 	private static Map<String, List<String>> gradientStops = new HashMap<>(); // TODO: there should be a better solution
 																				// than this
 
-	public SVGGradient(String qName, Attributes attributes) {
-		Id = attributes.getValue("id");
-		String gradientUnits = attributes.getValue("gradientUnits");
-		String spreadMethod = attributes.getValue("spreadMethod");
+	public SVGGradient(String qName, Map<String, String> attributes) {
+		Id = attributes.get("id");
+		String gradientUnits = attributes.get("gradientUnits");
+		String spreadMethod = attributes.get("spreadMethod");
 
 		proportional = !"userSpaceOnUse".equalsIgnoreCase(gradientUnits);
 		Css = startGradient(attributes, proportional);
@@ -39,26 +37,26 @@ public abstract class SVGGradient {
 		currentStops = new ArrayList<>();
 	}
 
-	public void stop(Attributes stopAttributes) {
-		String offset = stopAttributes.getValue("offset");
+	public void stop(Map<String, String> stopAttributes) {
+		String offset = stopAttributes.get("offset");
 
 		// Prefer inline style if present
-		String style = stopAttributes.getValue("style");
+		String style = stopAttributes.get("style");
 		String stopColor = extractStyleValue(style, "stop-color");
 		String stopOpacity = extractStyleValue(style, "stop-opacity");
 
 		// Fallback to individual attributes
 		if (stopColor == null)
-			stopColor = stopAttributes.getValue("stop-color");
+			stopColor = stopAttributes.get("stop-color");
 		if (stopOpacity == null)
-			stopOpacity = stopAttributes.getValue("stop-opacity");
+			stopOpacity = stopAttributes.get("stop-opacity");
 
 		String color = SVGType.toHexColor.apply(stopColor, stopOpacity);
 		currentStops.add(color + " " + offset);
 	}
 
 	public String end() {
-		String href = gradientAttributes != null ? gradientAttributes.getValue("xlink:href") : null;
+		String href = gradientAttributes != null ? gradientAttributes.get("xlink:href") : null;
 
 		if (href != null && href.startsWith("#")) {
 			String refId = href.substring(1);
@@ -103,7 +101,7 @@ public abstract class SVGGradient {
 		return matcher.find() ? matcher.group(1).trim() : null;
 	}
 
-	public Attributes getAttributes() {
+	public Map<String, String> getAttributes() {
 		return gradientAttributes;
 	}
 
@@ -114,19 +112,19 @@ public abstract class SVGGradient {
 	protected double parseCoord(String value, double defaultValuePercent) {
 		if (value == null || value.isEmpty())
 			return proportional ? defaultValuePercent : 100 * defaultValuePercent;
+
 		value = value.trim();
 		try {
 			if (value.endsWith("%")) {
 				return Double.parseDouble(value.replace("%", "")) / 100.0;
 			} else {
-				double val = Double.parseDouble(value);
-				return proportional ? val / 100.0 : val;
+				double px = SVGType.lengthToDouble.apply(value);
+				return proportional ? px / 100.0 : px;
 			}
 		} catch (NumberFormatException e) {
 			return 0.5;
 		}
 	}
-
 	protected String formatCoord(double value) {
 		return proportional ? String.format("%.1f%%", value * 100) : String.format("%.1fpx", value);
 	}
@@ -147,8 +145,8 @@ public abstract class SVGGradient {
 		}
 	}
 
-	protected Point2D applyGradientTransform(Attributes attributes, double x, double y) {
-		String transformStr = attributes.getValue("gradientTransform");
+	protected Point2D applyGradientTransform(Map<String, String> attributes, double x, double y) {
+		String transformStr = attributes.get("gradientTransform");
 
 		if (transformStr == null || transformStr.isEmpty()) {
 			return new Point2D(x, y);
@@ -163,7 +161,7 @@ public abstract class SVGGradient {
 		return point;
 	}
 
-	public void debugGradientCss(String label) {
+	private void debugGradientCss(String label) {
 		System.out.println("[" + label + "] Gradient ID: " + getId());
 		System.out.println("[" + label + "] CSS: " + Css.toString());
 		System.out.println("[" + label + "] Stops:");
@@ -172,5 +170,5 @@ public abstract class SVGGradient {
 		}
 	}
 
-	public abstract StringBuilder startGradient(Attributes attributes, boolean proportional);
+	public abstract StringBuilder startGradient(Map<String, String> attributes, boolean proportional);
 }

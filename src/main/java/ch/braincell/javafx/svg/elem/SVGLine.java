@@ -1,6 +1,6 @@
 package ch.braincell.javafx.svg.elem;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 import javafx.scene.shape.Line;
 
@@ -11,7 +11,7 @@ public class SVGLine extends SVGShape<Line>{
 	}
 
 	@Override
-	protected Line create(Attributes attributes) {
+	protected Line create(Map<String, String> attributes) {
 		Line line = new Line();
 		x1.set(line.startXProperty(), attributes);
 		y1.set(line.startYProperty(), attributes);

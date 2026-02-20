@@ -1,5 +1,7 @@
 package ch.braincell.javafx.svg.elem.attr;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -16,7 +18,7 @@ public class SVGType {
 	private static final String[][] cssReplace = { //
 //			{ "background-image:", "-fx-background-image:" }, //
 			{ "dominant-baseline:", "-fx-alignment:" }, // approximate vertical alignment
-			{ "baseline-shift:", "-fx-translate-y:" },  // simulate baseline shift with vertical translation
+			{ "baseline-shift:", "-fx-translate-y:" }, // simulate baseline shift with vertical translation
 			{ "background-color:", "-fx-background-color:" }, //
 			{ "background-position:", "-fx-background-position:" }, //
 			{ "background-repeat:", "-fx-background-repeat:" }, //
@@ -49,6 +51,8 @@ public class SVGType {
 			{ "font-style:", "-fx-font-style:" }, //
 			{ "font-weight:", "-fx-font-weight:" }, //
 			{ "text-anchor:", "-fx-text-alignment:" }, // SVG to JavaFX text alignment
+			{ "text-decoration: underline", "-fx-underline: true" },
+			{ "text-decoration: line-through", "-fx-strikethrough: true" },
 			{ "fill:", "-fx-fill:" } //
 	};
 
@@ -60,32 +64,68 @@ public class SVGType {
 		return Paint.valueOf(t);
 	};
 	public static final Function<String, String> toString = t -> t != null ? t : null;
+	public static final Function<String, Collection<String>> toStringList = t -> {
+		if (t != null &&  !t.isBlank()) {
+			return List.of(t.split("\\s+"));
+		}
+		return List.of();
+	};
 	public static final Function<String, Double> toDouble = t -> t != null ? Double.parseDouble(t) : null;
 	public static final Function<String, Double> lengthToDouble = fpString -> {
 		Double result = null;
 		String unit = null;
 
 		if (fpString != null) {
-			if (fpString.matches("[+|-]? [[0-9]+|[0-9]*\".\"[0-9]+]")) {
+			if (Character.isDigit(fpString.charAt(fpString.length() - 1))) {
 				result = Double.parseDouble(fpString);
 			} else {
 				result = Double.parseDouble(fpString.substring(0, fpString.length() - 2));
 				unit = fpString.substring(fpString.length() - 2);
+				switch (unit) {
+				case "in" -> result = result * 96;
+				case "cm" -> result = result * 37.795;
+				case "mm" -> result = result * 3.7795;
+				case "pt" -> result = result * 1.3333;
+				case "pc" -> result = result * 16;
+				}
 			}
+		}
+		return result;
+	};
 
-			switch (unit) {
-			case "in" -> result = result * 96;
-			case "cm" -> result = result * 37.795;
-			case "mm" -> result = result * 3.7795;
-			case "pt" -> result = result * 1.3333;
-			case "pc" -> result = result * 16;
+	public static final BiFunction<String, Double, Double> relativeToDouble = (fpString, fpReference) -> {
+		Double result = null;
+		String unit = null;
+
+		if (fpString != null) {
+			if (fpString.matches("[+-]?((\\d+(\\.\\d*)?)|(\\.\\d+))([eE][+-]?\\d+)?")) {
+				result = Double.parseDouble(fpString);
+			} else {
+				if (fpString.charAt(fpString.length() - 1) == '%') {
+					result = Double.parseDouble(fpString.substring(0, fpString.length() - 1));
+					result = result * fpReference / 100;
+				} else {
+					result = Double.parseDouble(fpString.substring(0, fpString.length() - 2));
+					unit = fpString.substring(fpString.length() - 2);
+
+					switch (unit) {
+					case "in" -> result = result * 96;
+					case "cm" -> result = result * 37.795;
+					case "mm" -> result = result * 3.7795;
+					case "pt" -> result = result * 1.3333;
+					case "pc" -> result = result * 16;
+					case "em" -> result = result * fpReference;
+					case "ex" -> result = result * fpReference;
+					}
+				}
 			}
 		}
 		return result;
 	};
 
 	public static final Function<String, String> toCSS = css -> {
-		if (css == null || css.isBlank()) return css;
+		if (css == null || css.isBlank())
+			return css;
 
 		for (String[] replaceCSS : cssReplace) {
 			if (css.startsWith(replaceCSS[0])) {
@@ -103,7 +143,7 @@ public class SVGType {
 
 		return css;
 	};
-	
+
 	public static final BiFunction<String, String, String> toHexColor = (String colorStr, String opacityStr) -> {
 		if (colorStr == null || colorStr.isEmpty()) {
 			return "#000000ff";
@@ -148,7 +188,7 @@ public class SVGType {
 
 		return String.format("#%02x%02x%02x%02x", r, g, b, a);
 	};
-	
+
 	/**
 	 * Normalizes SVG text-anchor values to JavaFX -fx-text-alignment equivalents.
 	 * SVG uses 'start', 'middle', 'end'; JavaFX expects 'left', 'center', 'right'.
@@ -158,80 +198,74 @@ public class SVGType {
 	 */
 	private static String normalizeTextAlignment(String css) {
 		int index = css.indexOf("-fx-text-alignment:");
-		if (index == -1) return css;
+		if (index == -1)
+			return css;
 
 		int end = css.indexOf(';', index);
 		end = end == -1 ? css.length() : end;
 
 		String original = css.substring(index, end);
-		String normalized = original
-			.replace("start", "left")
-			.replace("middle", "center")
-			.replace("end", "right");
+		String normalized = original.replace("start", "left").replace("middle", "center").replace("end", "right");
 
 		return css.substring(0, index) + normalized + css.substring(end);
 	}
 
 	/**
-	 * Converts SVG dominant-baseline values to approximate JavaFX -fx-alignment values.
-	 * This is a best-effort mapping for vertical alignment in layout containers.
+	 * Converts SVG dominant-baseline values to approximate JavaFX -fx-alignment
+	 * values. This is a best-effort mapping for vertical alignment in layout
+	 * containers.
 	 *
 	 * @param css the CSS string to transform
 	 * @return the updated CSS string with normalized vertical alignment
 	 */
 	private static String normalizeDominantBaseline(String css) {
 		int index = css.indexOf("-fx-alignment:");
-		if (index == -1) return css;
+		if (index == -1)
+			return css;
 
 		int end = css.indexOf(';', index);
 		end = end == -1 ? css.length() : end;
 
 		String original = css.substring(index, end);
-		String normalized = original
-			.replace("auto", "center")
-			.replace("middle", "center")
-			.replace("central", "center")
-			.replace("text-after-edge", "bottom")
-			.replace("text-before-edge", "top")
-			.replace("hanging", "top")
-			.replace("alphabetic", "baseline")
-			.replace("ideographic", "baseline");
+		String normalized = original.replace("auto", "center").replace("middle", "center").replace("central", "center")
+				.replace("text-after-edge", "bottom").replace("text-before-edge", "top").replace("hanging", "top")
+				.replace("alphabetic", "baseline").replace("ideographic", "baseline");
 
 		return css.substring(0, index) + normalized + css.substring(end);
 	}
 
 	/**
-	 * Translates SVG baseline-shift values (e.g. 'super', 'sub') to JavaFX vertical translation.
-	 * Approximates superscript/subscript using -fx-translate-y.
+	 * Translates SVG baseline-shift values (e.g. 'super', 'sub') to JavaFX vertical
+	 * translation. Approximates superscript/subscript using -fx-translate-y.
 	 *
 	 * @param css the CSS string to transform
 	 * @return the updated CSS string with simulated baseline shift
 	 */
 	private static String normalizeBaselineShift(String css) {
 		int index = css.indexOf("-fx-translate-y:");
-		if (index == -1) return css;
+		if (index == -1)
+			return css;
 
 		int end = css.indexOf(';', index);
 		end = end == -1 ? css.length() : end;
 
 		String original = css.substring(index, end);
-		String normalized = original
-			.replace("super", "-0.5em")
-			.replace("sub", "0.5em");
+		String normalized = original.replace("super", "-0.5em").replace("sub", "0.5em");
 
 		return css.substring(0, index) + normalized + css.substring(end);
 	}
 
 	/**
-	 * Replaces commas in -fx-stroke-dash-array values with spaces, as required by JavaFX.
-	 * Ensures stroke dash patterns are correctly parsed.
+	 * Replaces commas in -fx-stroke-dash-array values with spaces, as required by
+	 * JavaFX. Ensures stroke dash patterns are correctly parsed.
 	 *
 	 * @param css the CSS string to transform
 	 * @return the updated CSS string with corrected dash array formatting
 	 */
 	private static String normalizeStrokeDashArray(String css) {
 		int index = css.indexOf("-fx-stroke-dash-array:");
-		if (index == -1) return css;
+		if (index == -1)
+			return css;
 
 		int end = css.substring(index).indexOf(';');
 		end = end == -1 ? css.length() : end + index;
@@ -241,8 +275,9 @@ public class SVGType {
 	}
 
 	/**
-	 * Resolves SVG paint server references (e.g. url(#id)) to actual gradient or paint definitions.
-	 * Replaces url(...) with the resolved paint string from SVGLoader.
+	 * Resolves SVG paint server references (e.g. url(#id)) to actual gradient or
+	 * paint definitions. Replaces url(...) with the resolved paint string from
+	 * SVGLoader.
 	 *
 	 * @param css the CSS string to transform
 	 * @return the updated CSS string with resolved paint references

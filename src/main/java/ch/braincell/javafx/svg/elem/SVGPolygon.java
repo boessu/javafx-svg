@@ -1,6 +1,6 @@
 package ch.braincell.javafx.svg.elem;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 import javafx.scene.shape.Polygon;
 
@@ -11,7 +11,7 @@ public class SVGPolygon extends SVGShape<Polygon> {
 	}
 
 	@Override
-	protected Polygon create(Attributes attributes) {
+	protected Polygon create(Map<String, String> attributes) {
 		Polygon polygon = new Polygon();
 		polygon.getPoints().addAll(points.get(attributes));
 		return polygon;

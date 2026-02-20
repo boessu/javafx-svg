@@ -13,9 +13,12 @@ import javax.xml.parsers.SAXParserFactory;
 
 import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
+import org.xml.sax.Locator;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 
+import ch.braincell.javafx.svg.define.Define;
+import ch.braincell.javafx.svg.define.DefineManager;
 import ch.braincell.javafx.svg.elem.SVGCircle;
 import ch.braincell.javafx.svg.elem.SVGEllipse;
 import ch.braincell.javafx.svg.elem.SVGGroup;
@@ -27,7 +30,6 @@ import ch.braincell.javafx.svg.elem.SVGPolyline;
 import ch.braincell.javafx.svg.elem.SVGRectangle;
 import ch.braincell.javafx.svg.elem.SVGText;
 import ch.braincell.javafx.svg.elem.SVG_Path;
-import ch.braincell.javafx.svg.elem.attr.SVGTransform;
 import ch.braincell.javafx.svg.paint.SVGGradient;
 import ch.braincell.javafx.svg.paint.SVGLinearGradient;
 import ch.braincell.javafx.svg.paint.SVGRadialGradient;
@@ -35,23 +37,20 @@ import javafx.event.EventHandler;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.effect.Effect;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.transform.Transform;
 
 public class SVGLoader extends DefaultHandler {
 	private final SAXParser parser;
+	private Locator locator;
 
 	private Group root = new Group();
 	private Group activeGroup;
 	private StringBuffer buffer = null;
 
-	private final static Map<String, String> paintServer = new HashMap<>();
-	private final static Map<String, Effect> effects = new HashMap<>();
-	private final static Map<String, Node> defs = new HashMap<>();
+	private static final Map<String, String> paintServer = new HashMap<>();
 
-	private final SVGGroup group = new SVGGroup();
-	private final Map<String, SVGNode<?>> nodes = new HashMap<>();
+	private final Map<String, SVGNode<?>> batchNodes = new HashMap<>();
+	private final Map<String, SVGNode<?>> individualNodes = new HashMap<>();
 	private final Stack<Node> stack = new Stack<>();
 
 	// Building CSS for Gradients
@@ -59,17 +58,21 @@ public class SVGLoader extends DefaultHandler {
 
 	private EventHandler<? super MouseEvent> mouseEvent = null;
 
-	private boolean inDefs = false;
+	private final DefineManager defineManager = new DefineManager();
 
 	public SVGLoader() {
 		SAXParserFactory factory = SAXParserFactory.newInstance();
+		factory.setValidating(false);
+		factory.setNamespaceAware(true);
 		try {
 			parser = factory.newSAXParser();
+			// Prevent external DTD loading
+			parser.getXMLReader().setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
 		} catch (ParserConfigurationException | SAXException e) {
 			throw new RuntimeException(e);
 		}
 
-		putVisibleElement(//
+		putSVGElements(batchNodes, //
 				new SVGCircle(), //
 				new SVGEllipse(), //
 				new SVGImage(), //
@@ -80,9 +83,34 @@ public class SVGLoader extends DefaultHandler {
 				new SVGRectangle(), //
 				new SVGText());
 
+		putSVGElements(individualNodes, //
+				new SVGGroup() //
+		);
+
 		initialize();
 	}
 
+	private void initialize() {
+		root.getChildren().clear();
+		activeGroup = root;
+		paintServer.clear();
+		defineManager.clear();
+	}
+
+	private void putSVGElements(Map<String, SVGNode<?>> nodesMap, SVGNode<?>... elements) {
+		for (SVGNode<?> element : elements) {
+			nodesMap.put(element.getQName(), element);
+		}
+	}
+
+	/**
+	 * Parses an SVG String and creates a Node tree internally, which can be
+	 * accessed with {@link SVGLoader#getRoot()}
+	 * 
+	 * @param svg   the SVG string to parse.
+	 * @param event an event handler which can be used to handle mouse events on the
+	 *              resulting nodes.
+	 */
 	public void parseSVG(String svg, EventHandler<? super MouseEvent> event) {
 		try {
 			mouseEvent = event;
@@ -94,22 +122,21 @@ public class SVGLoader extends DefaultHandler {
 		}
 	}
 
-	private void initialize() {
-		root.getChildren().clear();
-		activeGroup = root;
-		paintServer.clear();
-		effects.clear();
-		defs.clear();
-	}
-
-	private void putVisibleElement(SVGNode<?>... elements) {
-		for (SVGNode<?> element : elements) {
-			this.nodes.put(element.getQName(), element);
-		}
-	}
-
+	/**
+	 * Gets the root node of the resulting node tree.
+	 * 
+	 * @return the root node
+	 */
 	public Group getRoot() {
 		return root;
+	}
+
+	/**
+	 * handle location in the document for debugging purposes.
+	 */
+	@Override
+	public void setDocumentLocator(Locator locator) {
+		this.locator = locator;
 	}
 
 	@Override
@@ -117,128 +144,159 @@ public class SVGLoader extends DefaultHandler {
 		initialize();
 	}
 
-	String theqName = null;
-
+	///////////////////////////////////////////////////////////////////////////
+	// begin element processing
+	///////////////////////////////////////////////////////////////////////////
 	@Override
-	public void startElement(String uri, String localName, String qName, Attributes attributes) throws SAXException {
-		theqName = qName;
-		SVGNode<?> element = nodes.get(qName);
+	public void startElement(String uri, String localName, String qName, Attributes attr) throws SAXException {
+		//////////////////////////////////////////////////////////////////////
+		// convert attributes to a Map
+		Map<String, String> attributes = new HashMap<>(attr.getLength());
+		for (int i = 0; i < attr.getLength(); i++) {
+			attributes.put(attr.getQName(i), attr.getValue(i));
+		}
+
+		//////////////////////////////////////////////////////////////////////
+		// create paint servers
+		switch (qName) {
+		case "linearGradient" -> {
+			if (gradient != null)
+				throw new SAXException("Gradients can't be intertwined: " + attributes);
+			gradient = new SVGLinearGradient(attributes);
+			return;
+		}
+		case "radialGradient" -> {
+			if (gradient != null)
+				throw new SAXException("Gradients can't be intertwined: " + attributes);
+			gradient = new SVGRadialGradient(attributes);
+			return;
+		}
+		case "stop" -> {
+			if (gradient == null)
+				throw new SAXException("Gradient not open but stops defined: " + attributes);
+			gradient.stop(attributes);
+			return;
+		}
+		}
+
+		//////////////////////////////////////////////////////////////////////
+		// manage defines
+		if (defineManager.inDefs()) {
+			boolean isContainer = qName.equals("g") || qName.equals("symbol") || qName.equals("svg");
+			defineManager.start(new Define(qName, attributes, isContainer));
+			return;
+		}
+
+		//////////////////////////////////////////////////////////////////////
+		// handle all other tags outside defines and paint servers
+		SVGNode<?> element = batchNodes.get(qName);
 		if (element != null) {
 			Node node = element.begin(attributes, mouseEvent);
 			buildDataStore(node, attributes);
-
-			// Store node in defs if inside <defs> and has an ID
-			if (inDefs && node != null) {
-				String id = attributes.getValue("id");
-				if (id != null) {
-					defs.put(id, node);
-				}
-			}
-
 			stack.push(node);
 		} else {
 			switch (qName) {
-			case "defs" -> {
-				inDefs = true;
+			case "style" -> {
 			}
+			case "defs" -> defineManager.startDefine();
 			case "g" -> {
 				Group beforeGroup = activeGroup;
-				activeGroup = group.begin(attributes, mouseEvent);
+				activeGroup = (Group) individualNodes.get(qName).begin(attributes, mouseEvent);
 				buildDataStore(activeGroup, attributes);
 				beforeGroup.getChildren().add(activeGroup);
 			}
-			case "set" -> {
+			case "clipPath" -> {
+				// do the clipPath parsing with SVG_Path.
 			}
-			case "svg" -> {
+			case "use" -> handleUseTag(attributes);
+			case "animate", "set", "animateTransform", "mpath", "title", "desc" -> {
+				// ignored / not supported SVG Leafs.
 			}
-			case "use" -> {
-//				String href = attributes.getValue("xlink:href");
-//				if (href == null)
-//					href = attributes.getValue("href"); // SVG 2 fallback
-//				if (href != null && href.startsWith("#")) {
-//					String refId = href.substring(1);
-//					Node defNode = defs.get(refId);
-//					if (defNode != null) {
-//						Node clone = cloneNode(defNode); // You'll need a deep clone method
-//						applyAttributes(clone, attributes); // Positioning, transforms, etc.
-//						activeGroup.getChildren().add(clone);
-//					}
-//				}
-			}
-			case "title" -> {
-			}
-			case "linearGradient" -> {
-				if (gradient != null)
-					throw new SAXException("Gradients can't be intertwined: " + attributes);
-				gradient = new SVGLinearGradient(attributes);
-			}
-			case "radialGradient" -> {
-				if (gradient != null)
-					throw new SAXException("Gradients can't be intertwined: " + attributes);
-				gradient = new SVGRadialGradient(attributes);
-			}
-			case "stop" -> {
-				if (gradient == null)
-					throw new SAXException("Gradient not open but stops defined: " + attributes);
-				gradient.stop(attributes);
+			case "svg", "symbol", "marker", "pattern", "mask", "filter" -> {
+				// ignored / not supported containers
 			}
 			}
 		}
 	}
 
-	private Node cloneNode(Node original) {
-		for (SVGNode<?> svgNode : nodes.values()) {
-			if (svgNode.getType().isInstance(original)) {
-				return svgNode.cloneNode(original);
+	/**
+	 * TODO: Gemini Review
+	 * 
+	 * @param attributes
+	 */
+	private void handleUseTag(Map<String, String> attributes) {
+		String referenceId = attributes.getOrDefault("href", attributes.get("xlink:href"));
+		if (referenceId != null && referenceId.startsWith("#")) {
+			String idKey = referenceId.substring(1);
+			Define def = defineManager.get(idKey);
+
+			Node replicatedNode = inflateDefine(def);
+			if (replicatedNode != null) {
+				// Nutze deine SVGNode-Konstanten für konsistentes Parsing
+				double posX = SVGNode.x.get(attributes, 0.0);
+				double posY = SVGNode.y.get(attributes, 0.0);
+
+				// Layout setzen (Verschiebung durch x/y am <use>)
+				replicatedNode.setLayoutX(replicatedNode.getLayoutX() + posX);
+				replicatedNode.setLayoutY(replicatedNode.getLayoutY() + posY);
+
+				// Transformationen vom <use>-Tag anwenden
+				replicatedNode.getTransforms().addAll(SVGNode.transform.get(attributes));
+
+				// Falls das <use>-Tag einen Style hat, hängen wir ihn an
+				String useStyle = SVGNode.style.get(attributes);
+				if (useStyle != null && !useStyle.isBlank()) {
+					String existingStyle = replicatedNode.getStyle();
+					replicatedNode.setStyle((existingStyle == null ? "" : existingStyle) + useStyle);
+				}
+
+				// Metadaten (data-)
+				buildDataStore(replicatedNode, attributes);
+
+				activeGroup.getChildren().add(replicatedNode);
 			}
 		}
-		return null;
 	}
 
-	private void applyAttributes(Node node, Attributes attrs) {
-		String x = attrs.getValue("x");
-		String y = attrs.getValue("y");
-		String style = attrs.getValue("style");
+	/**
+	 * TODO: Gemini Rekursives Aufpumpen eines Define-Objekts in JavaFX Nodes.
+	 */
+	private Node inflateDefine(Define def) {
+		if (def == null)
+			return null;
 
-		// Apply x/y translation
-		if (x != null || y != null) {
-			double dx = x != null ? Double.parseDouble(x) : 0;
-			double dy = y != null ? Double.parseDouble(y) : 0;
-			node.setTranslateX(node.getTranslateX() + dx);
-			node.setTranslateY(node.getTranslateY() + dy);
+		SVGNode<?> renderer = batchNodes.get(def.getElementName());
+		if (renderer == null && "g".equals(def.getElementName())) {
+			renderer = individualNodes.get("g");
 		}
 
-		// Apply transform using your parser
-		Collection<Transform> transforms = SVGTransform.transform.get(attrs);
-		if (!transforms.isEmpty()) {
-			node.getTransforms().addAll(transforms);
+		if (renderer == null)
+			return null;
+
+		// renderer.begin() erledigt id, style, class und transforms automatisch!
+		Node node = renderer.begin(def.getAttributes(), mouseEvent);
+
+		if (def.isContainer() && node instanceof Group javafxGroup) {
+			for (Define childDef : def.getChilds()) {
+				Node childNode = inflateDefine(childDef);
+				if (childNode != null) {
+					javafxGroup.getChildren().add(childNode);
+				}
+			}
 		}
 
-		// Apply style
-		if (style != null) {
-			node.setStyle(style);
+		// Textinhalt für <text> Elemente
+		if (def.getText() != null && !def.getText().isBlank()) {
+			renderer.end(node, def.getText());
 		}
 
-		// Preserve data-* attributes
-		buildDataStore(node, attrs);
+		buildDataStore(node, def.getAttributes());
+		return node;
 	}
 
-	private String getParentStyle(Parent parent) {
-		if (parent != null && parent.getStyle().isBlank() && parent.getParent() != null)
-			return getParentStyle(parent.getParent());
-		if (parent != null && !parent.getStyle().isBlank())
-			return parent.getStyle();
-		return null;
-	}
-
-	private String getParentId(Parent parent) {
-		if (parent != null && (parent.getId() == null && parent.getParent() != null))
-			return getParentId(parent.getParent());
-		if (parent != null && parent.getId() != null)
-			return parent.getId();
-		return null;
-	}
-
+	///////////////////////////////////////////////////////////////////////////
+	// handle characters in elements
+	///////////////////////////////////////////////////////////////////////////
 	@Override
 	public void characters(char[] ch, int start, int length) throws SAXException {
 		String part = String.copyValueOf(ch, start, length);
@@ -253,87 +311,163 @@ public class SVGLoader extends DefaultHandler {
 		}
 	}
 
+	///////////////////////////////////////////////////////////////////////////
+	// end element processing
+	///////////////////////////////////////////////////////////////////////////
 	@Override
 	public void endElement(String uri, String localName, String qName) throws SAXException {
-		if (nodes.containsKey(qName)) {
+		//////////////////////////////////////////////////////////////////////
+		// create paint servers
+		switch (qName) {
+		case "linearGradient", "radialGradient" -> {
+			paintServer.put(gradient.getId(), gradient.end());
+			gradient = null;
+			return;
+		}
+		case "stop" -> {
+			return;
+		}
+		}
+
+		//////////////////////////////////////////////////////////////////////
+		// manage defines
+		if (defineManager.inDefs()) {
+			if (qName.equals("defs")) {
+				defineManager.endDefine();
+			} else {
+				defineManager.end(buffer == null ? null : buffer.toString());
+				buffer = null;
+			}
+			return;
+		}
+
+		//////////////////////////////////////////////////////////////////////
+		// handle all other tags outside defines and paint servers
+		if (batchNodes.containsKey(qName)) {
 			Node node = stack.pop();
 			if (buffer != null) {
-				SVGNode<?> svgNode = nodes.get(qName);
+				SVGNode<?> svgNode = batchNodes.get(qName);
 				svgNode.end(node, buffer.toString());
 				buffer = null;
 			}
 
-			// check if the node is in the "defs" area.
-			if (!inDefs) {
-				// add ID of group if node has not itself an ID.
-				if (node.getId() == null) {
-					node.setId(getParentId(activeGroup));
-				}
-				// add CSS from parent as it is not inherited in JavaFX from the parent
-				if (node.getStyle().isBlank()) {
-					node.setStyle(getParentStyle(activeGroup));
-				}
-				activeGroup.getChildren().add(node);
+			// add CSS from parent as it is not inherited in JavaFX from the parent
+			if (node.getStyle().isBlank()) {
+				node.setStyle(getParentStyle(activeGroup));
 			}
+			activeGroup.getChildren().add(node);
 		} else {
 			switch (qName) {
-			case "defs" -> {
-				inDefs = false;
-			}
-			case "g" -> {
-				if (!inDefs) {
-					Parent parent = activeGroup.getParent();
-					activeGroup = (Group) parent;
-				}
-			}
-			case "set" -> {
-
-			}
-			case "svg" -> {
-
-			}
-			case "use" -> {
-
-			}
-			case "title" -> {
+			case "style" -> {
+				// Ignored / not supported yet. TODO: maybe there is some sort of style in
+				// JavaFX?
 				if (!buffer.isEmpty()) {
-					root.getProperties().put("data-title", buffer.toString());
 					buffer = null;
 				}
 			}
-			case "linearGradient" -> {
-				paintServer.put(gradient.getId(), gradient.end());
-				gradient = null;
+			case "g" -> {
+				Parent parent = activeGroup.getParent();
+				activeGroup = (Group) parent;
 			}
-			case "radialGradient" -> {
-				paintServer.put(gradient.getId(), gradient.end());
-				gradient = null;
+			case "use" -> {
+				// Nothing to add here. (Animations not supported)
+			}
+			case "animate", "set", "animateTransform", "mpath", "title", "desc" -> {
+				// ignored / not supported SVG Leafs.
+				if (!buffer.isEmpty()) {
+					buffer = null;
+				}
+			}
+			case "svg", "symbol", "marker", "pattern", "mask", "filter" -> {
+				// ignored / not supported containers
+				if (buffer != null && !buffer.isEmpty()) {
+					buffer = null;
+				}
 			}
 			}
 		}
 	}
 
+	/**
+	 * Helper method to copy parent styles into child nodes. SVG does inherit the
+	 * styles of parents to childs, JavaFX doesn not.
+	 * 
+	 * @param parent the style of the parent node.
+	 * @return
+	 */
+	private String getParentStyle(Parent parent) {
+		if (parent == null)
+			return null;
+		if (parent.getStyle().isBlank() && parent.getParent() != null)
+			return getParentStyle(parent.getParent());
+		if (!parent.getStyle().isBlank())
+			return parent.getStyle();
+		return null;
+	}
+
+	/**
+	 * Helper method to get the node with an ID in the tree upwards. If the node
+	 * itself doesn't have an ID, the parents will be searched. This is used to
+	 * figure out the ID in the SVG in the Nodes if you'll handle Mouse Events.
+	 * 
+	 * @param node The node where we try to figure out the ID.
+	 * @return the node with an ID or null if there is no node with an ID.
+	 */
+	public Node getSvgId(Node node) {
+		if (node.getId() != null) {
+			return node;
+		} else if (node.getParent() != null) {
+			return getSvgId(node.getParent());
+		}
+		return null;
+	}
+
+	/**
+	 * Helper method to get the node with style classes in the tree upwards. If the node
+	 * itself doesn't have any StyleClasses, the parents will be searched. This is used to
+	 * figure out the ID in the SVG in the Nodes if you'll handle Mouse Events.
+	 * 
+	 * @param node The node where we try to figure out the Style Class.
+	 * @return the node with an ID or null if there is no node with a Style Class.
+	 */
+	public Node getSvgStyleClass(Node node) {
+		if (!node.getStyleClass().isEmpty()) {
+			return node;
+		} else if (node.getParent() != null) {
+			return getSvgStyleClass(node.getParent());
+		}
+		return null;
+	}
+	
+	/**
+	 * handle the end of the document. cleanup all temporary buffers.
+	 */
 	@Override
 	public void endDocument() throws SAXException {
 		SVGGradient.clear(); // clear the stored SVG Gradients.
+		defineManager.clear();
 		super.endDocument();
 	}
 
 	/**
-	 * build data store of "data-"-attributes in the svg graphics
+	 * Build data store of "data-"-attributes defined in the SVG graphics. We put
+	 * them into the {@link Node#getProperties()}.
 	 * 
 	 * @param attributes attributes of the elements
 	 */
-	private void buildDataStore(Node node, Attributes attributes) {
-		if (attributes.getLength() > 0) {
-			for (int i = 0; i < attributes.getLength(); i++) {
-				if (attributes.getQName(i).startsWith("data-")) {
-					node.getProperties().put(attributes.getQName(i), attributes.getValue(i));
-				}
-			}
-		}
+	private void buildDataStore(Node node, Map<String, String> attributes) {
+		attributes.forEach((k, v) -> {
+			if (k.startsWith("data-"))
+				node.getProperties().put(k, v);
+		});
 	}
 
+	/**
+	 * Get the paint server which will be referenced in the fill attributes
+	 * 
+	 * @param substring Substring which references the paint server.
+	 * @return
+	 */
 	public static String getPaintServer(String substring) {
 		return paintServer.get(substring);
 	}

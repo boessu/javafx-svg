@@ -1,6 +1,6 @@
 package ch.braincell.javafx.svg.elem;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 import javafx.scene.shape.Ellipse;
 
@@ -11,7 +11,7 @@ public class SVGEllipse extends SVGShape<Ellipse> {
 	}
 
 	@Override
-	protected Ellipse create(Attributes attributes) {
+	protected Ellipse create(Map<String, String> attributes) {
 		Ellipse ellipse = new Ellipse();
 		cx.set(ellipse.centerXProperty(), attributes);
 		cy.set(ellipse.centerYProperty(), attributes);

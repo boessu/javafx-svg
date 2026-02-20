@@ -1,6 +1,6 @@
 package ch.braincell.javafx.svg.elem;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 import ch.braincell.javafx.svg.elem.attr.SVGObject;
 import ch.braincell.javafx.svg.elem.attr.SVGType;
@@ -14,7 +14,7 @@ public class SVG_Path extends SVGShape<SVGPath> {
 	}
 
 	@Override
-	protected SVGPath create(Attributes attributes) {
+	protected SVGPath create(Map<String, String> attributes) {
 		SVGPath path = new SVGPath();
 		path.setContent(d.get(attributes));
 		return path;

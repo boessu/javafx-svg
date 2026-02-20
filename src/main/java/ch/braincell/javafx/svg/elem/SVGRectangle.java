@@ -1,6 +1,6 @@
 package ch.braincell.javafx.svg.elem;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 import javafx.scene.shape.Rectangle;
 
@@ -11,7 +11,7 @@ public class SVGRectangle extends SVGShape<Rectangle>{
 	}
 
 	@Override
-	protected Rectangle create(Attributes attributes) {
+	protected Rectangle create(Map<String, String> attributes) {
 		Rectangle rect = new Rectangle();
 		x.set(rect.xProperty(), attributes);
 		y.set(rect.yProperty(), attributes);

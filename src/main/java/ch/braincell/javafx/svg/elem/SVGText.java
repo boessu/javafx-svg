@@ -1,23 +1,19 @@
 package ch.braincell.javafx.svg.elem;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
-import ch.braincell.javafx.svg.elem.attr.SVGObject;
-import ch.braincell.javafx.svg.elem.attr.SVGType;
 import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 
 public class SVGText extends SVGShape<Text> {
-
-	AttrFont font = new AttrFont();
 	
 	public SVGText() {
 		super("text");
 	}
 
 	@Override
-	protected Text create(Attributes attributes) {
+	protected Text create(Map<String, String> attributes) {
 		Text text = new Text();
 		x.set(text.xProperty(), attributes);
 		y.set(text.yProperty(), attributes);

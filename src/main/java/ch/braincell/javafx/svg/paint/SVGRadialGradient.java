@@ -1,22 +1,22 @@
 package ch.braincell.javafx.svg.paint;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 import javafx.geometry.Point2D;
 
 public class SVGRadialGradient extends SVGGradient {
 
-	public SVGRadialGradient(Attributes attributes) {
+	public SVGRadialGradient(Map<String, String> attributes) {
 		super("radialGradient", attributes);
 	}
 
 	@Override
-	public StringBuilder startGradient(Attributes attributes, boolean proportional) {
-		String cx = attributes.getValue("cx");
-		String cy = attributes.getValue("cy");
-		String r = attributes.getValue("r");
-		String fx = attributes.getValue("fx");
-		String fy = attributes.getValue("fy");
+	public StringBuilder startGradient(Map<String, String> attributes, boolean proportional) {
+		String cx = attributes.get("cx");
+		String cy = attributes.get("cy");
+		String r = attributes.get("r");
+		String fx = attributes.get("fx");
+		String fy = attributes.get("fy");
 
 		double cxVal = parseCoord(cx, 0.5);
 		double cyVal = parseCoord(cy, 0.5);

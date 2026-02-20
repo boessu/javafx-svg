@@ -1,8 +1,7 @@
 package ch.braincell.javafx.svg.elem.attr;
 
+import java.util.Map;
 import java.util.function.Function;
-
-import org.xml.sax.Attributes;
 
 import javafx.beans.value.WritableNumberValue;
 import javafx.beans.value.WritableValue;
@@ -14,7 +13,7 @@ public abstract class SVGNumberAttr<TYPE extends Number> extends SVGAttribute<TY
 	}
 
 	@SuppressWarnings("unchecked")
-	public boolean set(WritableNumberValue number, Attributes attributes) {
+	public boolean set(WritableNumberValue number, Map<String, String> attributes) {
 		return super.set((WritableValue<TYPE>) number, attributes);
 	}
 }

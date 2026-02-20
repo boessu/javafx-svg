@@ -1,6 +1,6 @@
 package ch.braincell.javafx.svg.elem;
 
-import org.xml.sax.Attributes;
+import java.util.Map;
 
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -12,7 +12,7 @@ public class SVGImage extends SVGNode<ImageView> {
 	}
 
 	@Override
-	protected ImageView create(Attributes attributes) {
+	protected ImageView create(Map<String, String> attributes) {
 		Image image = new Image(xhref.get(attributes));
 		ImageView imageView = new ImageView(image);
 		x.set(imageView.xProperty(), attributes);
