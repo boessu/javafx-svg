@@ -161,14 +161,5 @@ public abstract class SVGGradient {
 		return point;
 	}
 
-	private void debugGradientCss(String label) {
-		System.out.println("[" + label + "] Gradient ID: " + getId());
-		System.out.println("[" + label + "] CSS: " + Css.toString());
-		System.out.println("[" + label + "] Stops:");
-		for (String stop : currentStops) {
-			System.out.println("  → " + stop);
-		}
-	}
-
 	public abstract StringBuilder startGradient(Map<String, String> attributes, boolean proportional);
 }

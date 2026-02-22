@@ -2,7 +2,6 @@ package ch.braincell.javafx.svg;
 
 import java.io.IOException;
 import java.io.StringReader;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Stack;
@@ -38,7 +37,33 @@ import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Shape;
 
+/**
+ * A SAX-based parser that converts SVG (Scalable Vector Graphics) content into
+ * a JavaFX {@link Group} hierarchy.
+ * <p>
+ * This loader handles the conversion of standard SVG shapes (rect, circle,
+ * path, etc.) into their JavaFX equivalents, supports basic CSS style
+ * inheritance, and manages SVG {@code <defs>} and {@code <use>} elements via a
+ * {@link DefineManager}.
+ * </p>
+ * *
+ * <h3>Key Features:</h3>
+ * <ul>
+ * <li><b>Paint Servers:</b> Supports linear and radial gradients.</li>
+ * <li><b>Definitions:</b> Supports re-usable elements via
+ * {@code <use href="#id">}.</li>
+ * <li><b>Data Attributes:</b> Automatically maps {@code data-*} attributes to
+ * {@link Node#getProperties()}.</li>
+ * <li><b>Event Handling:</b> Allows attaching a global {@link EventHandler} to
+ * all generated nodes during the parsing process.</li>
+ * </ul>
+ * * @author boessu
+ * 
+ * @version 1.0
+ */
 public class SVGLoader extends DefaultHandler {
 	private final SAXParser parser;
 	private Locator locator;
@@ -182,7 +207,8 @@ public class SVGLoader extends DefaultHandler {
 		//////////////////////////////////////////////////////////////////////
 		// manage defines
 		if (defineManager.inDefs()) {
-			boolean isContainer = qName.equals("g") || qName.equals("symbol") || qName.equals("svg");
+			boolean isContainer = qName.equals("g") || qName.equals("symbol") || qName.equals("svg")
+					|| qName.equals("clipPath");
 			defineManager.start(new Define(qName, attributes, isContainer));
 			return;
 		}
@@ -192,6 +218,7 @@ public class SVGLoader extends DefaultHandler {
 		SVGNode<?> element = batchNodes.get(qName);
 		if (element != null) {
 			Node node = element.begin(attributes, mouseEvent);
+			applyClipAttribute(node, attributes);
 			buildDataStore(node, attributes);
 			stack.push(node);
 		} else {
@@ -205,10 +232,12 @@ public class SVGLoader extends DefaultHandler {
 				buildDataStore(activeGroup, attributes);
 				beforeGroup.getChildren().add(activeGroup);
 			}
-			case "clipPath" -> {
-				// do the clipPath parsing with SVG_Path.
+			case "use" -> {
+				Node node = resolveUse(attributes);
+				if (node != null) {
+					activeGroup.getChildren().add(node);
+				}
 			}
-			case "use" -> handleUseTag(attributes);
 			case "animate", "set", "animateTransform", "mpath", "title", "desc" -> {
 				// ignored / not supported SVG Leafs.
 			}
@@ -219,52 +248,112 @@ public class SVGLoader extends DefaultHandler {
 		}
 	}
 
-	/**
-	 * TODO: Gemini Review
-	 * 
-	 * @param attributes
-	 */
-	private void handleUseTag(Map<String, String> attributes) {
-		String referenceId = attributes.getOrDefault("href", attributes.get("xlink:href"));
-		if (referenceId != null && referenceId.startsWith("#")) {
-			String idKey = referenceId.substring(1);
-			Define def = defineManager.get(idKey);
-
-			Node replicatedNode = inflateDefine(def);
-			if (replicatedNode != null) {
-				// Nutze deine SVGNode-Konstanten für konsistentes Parsing
-				double posX = SVGNode.x.get(attributes, 0.0);
-				double posY = SVGNode.y.get(attributes, 0.0);
-
-				// Layout setzen (Verschiebung durch x/y am <use>)
-				replicatedNode.setLayoutX(replicatedNode.getLayoutX() + posX);
-				replicatedNode.setLayoutY(replicatedNode.getLayoutY() + posY);
-
-				// Transformationen vom <use>-Tag anwenden
-				replicatedNode.getTransforms().addAll(SVGNode.transform.get(attributes));
-
-				// Falls das <use>-Tag einen Style hat, hängen wir ihn an
-				String useStyle = SVGNode.style.get(attributes);
-				if (useStyle != null && !useStyle.isBlank()) {
-					String existingStyle = replicatedNode.getStyle();
-					replicatedNode.setStyle((existingStyle == null ? "" : existingStyle) + useStyle);
-				}
-
-				// Metadaten (data-)
-				buildDataStore(replicatedNode, attributes);
-
-				activeGroup.getChildren().add(replicatedNode);
+	private void applyClipAttribute(Node node, Map<String, String> attributes) {
+		String clipValue = attributes.get("clip-path");
+		if (clipValue != null && clipValue.startsWith("url(#")) {
+			String id = clipValue.substring(5, clipValue.length() - 1);
+			Define clipDef = defineManager.get(id);
+			if (clipDef != null) {
+				Node clipNode = inflateDefine(clipDef);
+				node.setClip(clipNode);
 			}
 		}
 	}
 
 	/**
-	 * TODO: Gemini Rekursives Aufpumpen eines Define-Objekts in JavaFX Nodes.
+	 * Replicates a defined SVG element (from a {@code <defs>} block) into the
+	 * active JavaFX scene graph.
+	 * <p>
+	 * This method resolves the {@code href} or {@code xlink:href} attribute,
+	 * retrieves the {@link Define} template, and inflates it into a new
+	 * {@link Node} tree. It also applies specific {@code <use>} transformations
+	 * such as {@code x}, {@code y}, and {@code transform} attributes.
+	 * </p>
+	 * * @param attributes The attribute map of the {@code <use>} tag.
+	 */
+	private Node resolveUse(Map<String, String> attributes) {
+		String referenceId = attributes.getOrDefault("href", attributes.get("xlink:href"));
+		if (referenceId == null || !referenceId.startsWith("#"))
+			return null;
+
+		String idKey = referenceId.substring(1);
+		Define def = defineManager.get(idKey);
+		if (def == null)
+			return null;
+
+		// 1. Inflate the template (this handles nested <use> inside the def!)
+		Node replicatedNode = inflateDefine(def);
+		if (replicatedNode == null)
+			return null;
+
+		// 2. SVG Spec: x and y on <use> are an implicit TRANSLATE at the START of the
+		// chain
+		// Using Layout is fine, but if the node already has layout from the Def, we
+		// must ADD to it
+		if (attributes.containsKey("x")) {
+			double posX = SVGNode.x.get(attributes, 0.0);
+			replicatedNode.setLayoutX(replicatedNode.getLayoutX() + posX);
+		}
+		if (attributes.containsKey("y")) {
+			double posY = SVGNode.y.get(attributes, 0.0);
+			replicatedNode.setLayoutY(replicatedNode.getLayoutY() + posY);
+		}
+
+		// 3. Apply the 'transform' attribute of the <use> tag itself
+		if (attributes.containsKey("transform"))
+			replicatedNode.getTransforms().addAll(SVGNode.transform.get(attributes));
+
+		// 4. Handle style and metadata
+		String useStyle = SVGNode.style.get(attributes);
+		if (useStyle != null && !useStyle.isBlank()) {
+			String existingStyle = replicatedNode.getStyle();
+			replicatedNode.setStyle((existingStyle == null ? "" : existingStyle) + useStyle);
+		}
+		buildDataStore(replicatedNode, attributes);
+
+		return replicatedNode;
+	}
+
+	/**
+	 * Recursively transforms a {@link Define} template into a JavaFX {@link Node}
+	 * hierarchy.
+	 * <p>
+	 * This is the engine for the {@code <use>} tag. It identifies the correct
+	 * {@link SVGNode} renderer for the element type, initializes the Node, and
+	 * recursively processes children if the element is a container (like
+	 * {@code <g>}).
+	 * </p>
+	 * * @param def The definition template to inflate.
+	 * 
+	 * @return A fully constructed JavaFX Node branch, or {@code null} if the
+	 *         element type is unsupported.
 	 */
 	private Node inflateDefine(Define def) {
 		if (def == null)
 			return null;
 
+		// IF the definition itself is a <use> tag (like in the European Flag)
+		if ("use".equals(def.getElementName())) {
+			return resolveUse(def.getAttributes());
+		}
+
+		// Handle <clipPath> as a container
+		if ("clipPath".equals(def.getElementName())) {
+			Group clipGroup = new Group();
+			for (Define childDef : def.getChilds()) {
+				Node childNode = inflateDefine(childDef);
+				if (childNode != null) {
+					// IMPORTANT: JavaFX clips only work if the shape has a fill
+					if (childNode instanceof Shape shape) {
+						shape.setFill(Color.BLACK);
+					}
+					clipGroup.getChildren().add(childNode);
+				}
+			}
+			return clipGroup;
+		}
+
+		// Standard rendering (Groups or Shapes)
 		SVGNode<?> renderer = batchNodes.get(def.getElementName());
 		if (renderer == null && "g".equals(def.getElementName())) {
 			renderer = individualNodes.get("g");
@@ -273,9 +362,9 @@ public class SVGLoader extends DefaultHandler {
 		if (renderer == null)
 			return null;
 
-		// renderer.begin() erledigt id, style, class und transforms automatisch!
 		Node node = renderer.begin(def.getAttributes(), mouseEvent);
 
+		// Handle Containers (Recursive step for children)
 		if (def.isContainer() && node instanceof Group javafxGroup) {
 			for (Define childDef : def.getChilds()) {
 				Node childNode = inflateDefine(childDef);
@@ -285,7 +374,7 @@ public class SVGLoader extends DefaultHandler {
 			}
 		}
 
-		// Textinhalt für <text> Elemente
+		// Handle Text content
 		if (def.getText() != null && !def.getText().isBlank()) {
 			renderer.end(node, def.getText());
 		}
@@ -390,7 +479,7 @@ public class SVGLoader extends DefaultHandler {
 
 	/**
 	 * Helper method to copy parent styles into child nodes. SVG does inherit the
-	 * styles of parents to childs, JavaFX doesn not.
+	 * styles of parents to childs, JavaFX does not.
 	 * 
 	 * @param parent the style of the parent node.
 	 * @return
@@ -406,12 +495,15 @@ public class SVGLoader extends DefaultHandler {
 	}
 
 	/**
-	 * Helper method to get the node with an ID in the tree upwards. If the node
-	 * itself doesn't have an ID, the parents will be searched. This is used to
-	 * figure out the ID in the SVG in the Nodes if you'll handle Mouse Events.
+	 * Traverses the node hierarchy upwards to find the first parent (or the node
+	 * itself) that possesses a non-null ID.
+	 * <p>
+	 * Useful in {@link MouseEvent} handling to identify which logical SVG component
+	 * was clicked, even if a nested shape was the direct target.
+	 * </p>
 	 * 
-	 * @param node The node where we try to figure out the ID.
-	 * @return the node with an ID or null if there is no node with an ID.
+	 * @param node The starting node for the upward search.
+	 * @return The first {@link Node} with an ID, or the root node if none is found.
 	 */
 	public Node getSvgId(Node node) {
 		if (node.getId() != null) {
@@ -419,16 +511,16 @@ public class SVGLoader extends DefaultHandler {
 		} else if (node.getParent() != null) {
 			return getSvgId(node.getParent());
 		}
-		return null;
+		return node;
 	}
 
 	/**
-	 * Helper method to get the node with style classes in the tree upwards. If the node
-	 * itself doesn't have any StyleClasses, the parents will be searched. This is used to
-	 * figure out the ID in the SVG in the Nodes if you'll handle Mouse Events.
+	 * Traverses the node hierarchy upwards to find the first parent (or the node
+	 * itself) that possesses at least one Style Class.
 	 * 
-	 * @param node The node where we try to figure out the Style Class.
-	 * @return the node with an ID or null if there is no node with a Style Class.
+	 * @param node The starting node for the upward search.
+	 * @return The first {@link Node} with a Style Class, or the root node if none
+	 *         is found.
 	 */
 	public Node getSvgStyleClass(Node node) {
 		if (!node.getStyleClass().isEmpty()) {
@@ -436,9 +528,9 @@ public class SVGLoader extends DefaultHandler {
 		} else if (node.getParent() != null) {
 			return getSvgStyleClass(node.getParent());
 		}
-		return null;
+		return node;
 	}
-	
+
 	/**
 	 * handle the end of the document. cleanup all temporary buffers.
 	 */
@@ -463,10 +555,11 @@ public class SVGLoader extends DefaultHandler {
 	}
 
 	/**
-	 * Get the paint server which will be referenced in the fill attributes
+	 * Returns the CSS string representation of a paint server (gradient) registered
+	 * during the parsing phase. * @param id The ID of the gradient (without the '#'
+	 * prefix).
 	 * 
-	 * @param substring Substring which references the paint server.
-	 * @return
+	 * @return The CSS gradient string, or {@code null} if not found.
 	 */
 	public static String getPaintServer(String substring) {
 		return paintServer.get(substring);

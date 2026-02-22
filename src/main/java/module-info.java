@@ -1,10 +1,10 @@
 module ch.braincell.javafx.svg {
 	// JavaFX Modules
-    requires javafx.controls;
+    requires transitive javafx.controls;
     requires javafx.graphics;
     
     // SAX XML parser
-    requires java.xml;
+    requires transitive java.xml;
     
     // enable access for others to this module
     opens ch.braincell.javafx to javafx.fxml;
