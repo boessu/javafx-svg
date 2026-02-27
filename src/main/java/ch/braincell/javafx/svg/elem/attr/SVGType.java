@@ -11,7 +11,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import ch.braincell.javafx.svg.SVGLoader;
+import ch.braincell.javafx.svg.loader.SVGLoader;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 

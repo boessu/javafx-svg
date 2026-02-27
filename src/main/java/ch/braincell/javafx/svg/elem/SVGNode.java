@@ -39,6 +39,7 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE>{
 		node.setStyle(style.get(attributes));
 		node.getStyleClass().addAll(styleClass.get(attributes, List.of()));
 		node.getTransforms().addAll(transform.get(attributes));
+		buildDataStore(node, attributes);
 		return node;
 	}
 
@@ -65,6 +66,20 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE>{
 		
 		return clone;
 	}
+	
+	/**
+	 * Build data store of "data-"-attributes defined in the SVG graphics. We put
+	 * them into the {@link Node#getProperties()}.
+	 * 
+	 * @param attributes attributes of the elements
+	 */
+	private void buildDataStore(TYPE node, Map<String, String> attributes) {
+		attributes.forEach((k, v) -> {
+			if (k.startsWith("data-"))
+				node.getProperties().put(k, v);
+		});
+	}
+
 	
 	protected abstract TYPE cloneNodeOriginal(TYPE original);
 }
