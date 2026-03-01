@@ -4,7 +4,7 @@ import java.util.Map;
 
 import javafx.scene.shape.Rectangle;
 
-public class SVGRectangle extends SVGShape<Rectangle>{
+public class SVGRectangle extends SVGShape<Rectangle> {
 
 	public SVGRectangle() {
 		super("rect");
@@ -19,7 +19,7 @@ public class SVGRectangle extends SVGShape<Rectangle>{
 		height.set(rect.heightProperty(), attributes);
 		rx.set(rect.arcWidthProperty(), attributes);
 		ry.set(rect.arcHeightProperty(), attributes);
-		
+
 		return rect;
 	}
 
@@ -35,8 +35,8 @@ public class SVGRectangle extends SVGShape<Rectangle>{
 		clone.setY(original.getY());
 		clone.setWidth(original.getWidth());
 		clone.setHeight(original.getHeight());
-		clone.setArcWidth(original.getWidth());
-		clone.setArcHeight(original.getHeight());
+		clone.setArcWidth(original.getArcWidth());
+		clone.setArcHeight(original.getArcHeight());
 		return clone;
 	}
 }

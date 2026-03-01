@@ -128,27 +128,27 @@ public class SVGType {
 			return "transparent";
 		}
 
-		if (colorStr.startsWith("url(")) {
-			return colorStr;
+		String cs = colorStr.trim();
+		if (cs.startsWith("url(")) {
+			return cs;
 		}
 
 		Color color;
 		try {
-			// If colorStr includes alpha (e.g., rgba or #rrggbbaa), parse it directly
-			color = Color.web(colorStr);
+			color = Color.web(cs);
 		} catch (Exception e) {
-			// Fallback for rgb(...) or named colors
-			try {
-				if (colorStr.startsWith("rgb(")) {
-					String[] parts = colorStr.substring(4, colorStr.length() - 1).split(",");
+			// Fallback for rgb(...) notation; otherwise default to black
+			if (cs.startsWith("rgb(")) {
+				try {
+					String[] parts = cs.substring(4, cs.length() - 1).split(",");
 					int r = Integer.parseInt(parts[0].trim());
 					int g = Integer.parseInt(parts[1].trim());
 					int b = Integer.parseInt(parts[2].trim());
 					color = Color.rgb(r, g, b);
-				} else {
-					color = Color.web(colorStr); // handles named colors like "red"
+				} catch (Exception ex) {
+					color = Color.BLACK;
 				}
-			} catch (Exception ex) {
+			} else {
 				color = Color.BLACK;
 			}
 		}
@@ -190,6 +190,7 @@ public class SVGType {
 		for (Map.Entry<String, String> entry : rawProps.entrySet()) {
 			String key = entry.getKey();
 			String value = entry.getValue();
+			value = (value == null) ? "" : value.trim();
 			String targetKey = translationMap.getOrDefault(key, key);
 
 			// special case text decoration
@@ -237,27 +238,31 @@ public class SVGType {
 		String result = resultProps.entrySet().stream().map(e -> e.getKey() + ": " + e.getValue())
 				.collect(Collectors.joining("; "));
 
+		if (result.isBlank()) {
+			return "";
+		}
+
 		return result + ";";
 	};
 
 	private static void handlePaintAndOpacity(Map<String, String> source, Map<String, String> target, String svgKey,
-            String fxKey, String opacityKey) {
-        if (source.containsKey(svgKey) || source.containsKey(opacityKey)) {
-            String color = source.getOrDefault(svgKey, svgKey.equals("fill") ? "black" : "none");
-            String opacity = source.get(opacityKey);
+			String fxKey, String opacityKey) {
+		if (source.containsKey(svgKey) || source.containsKey(opacityKey)) {
+			String color = source.getOrDefault(svgKey, svgKey.equals("fill") ? "black" : "none");
+			String opacity = source.get(opacityKey);
 
-            if (color.startsWith("url(#")) {
-                String id = color.substring(5, color.length() - 1);
-                String painter = SVGLoader.getPaintServer(id);
-                target.put(fxKey, painter != null ? painter : "none");
-            } else {
-                target.put(fxKey, toHexColor.apply(color, opacity));
-            }
-            source.remove(svgKey);
-            source.remove(opacityKey);
-        }
-    }
-	
+			if (color.startsWith("url(#")) {
+				String id = color.substring(5, color.length() - 1);
+				String painter = SVGLoader.getPaintServer(id);
+				target.put(fxKey, painter != null ? painter : "none");
+			} else {
+				target.put(fxKey, toHexColor.apply(color, opacity));
+			}
+			source.remove(svgKey);
+			source.remove(opacityKey);
+		}
+	}
+
 	private static double parseOpacity(String opacityStr, double defaultValue) {
 		if (opacityStr == null || opacityStr.isBlank()) {
 			return defaultValue;

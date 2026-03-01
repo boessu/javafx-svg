@@ -1,13 +1,14 @@
 package ch.braincell.javafx.svg.loader;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Stack;
 
 public class SVGStyleStack {
 	// Inheritance of styles
-	private final Stack<Map<String, String>> styleStack;
+	private final Deque<Map<String, String>> styleStack;
 	// list of tags which will be inheritated
 	private static final List<String> inheritableStyles = List.of(//
 			"fill", //
@@ -26,9 +27,9 @@ public class SVGStyleStack {
 			"text-anchor", //
 			"dominant-baseline", //
 			"visibility");
-	
+
 	public SVGStyleStack() {
-		styleStack = new Stack<>();
+		styleStack = new ArrayDeque<>();
 	}
 
 	/**
@@ -62,7 +63,7 @@ public class SVGStyleStack {
 		}
 		styleStack.push(target);
 	}
-	
+
 	public void mergeAttributes(Map<String, String> attributes) {
 		Map<String, String> source = new HashMap<>(styleStack.peek());
 		source.forEach(attributes::putIfAbsent);
@@ -71,7 +72,7 @@ public class SVGStyleStack {
 	public Map<String, String> popAttributes() {
 		return styleStack.pop();
 	}
-	
+
 	public void clear() {
 		styleStack.clear();
 		styleStack.push(new HashMap<>());

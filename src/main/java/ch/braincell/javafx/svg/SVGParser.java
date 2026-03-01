@@ -1,5 +1,7 @@
 package ch.braincell.javafx.svg;
 
+import java.util.function.Predicate;
+
 import ch.braincell.javafx.svg.define.DefineHandler;
 import ch.braincell.javafx.svg.loader.SVGLoader;
 import javafx.event.EventHandler;
@@ -16,8 +18,7 @@ import javafx.scene.input.MouseEvent;
  * inheritance, and manages SVG {@code <defs>} and {@code <use>} elements via a
  * {@link DefineHandler}.
  * </p>
- * *
- * <h3>Key Features:</h3>
+ * * <b>Key Features:</b>
  * <ul>
  * <li><b>Paint Servers:</b> Supports linear and radial gradients.</li>
  * <li><b>Definitions:</b> Supports re-usable elements via
@@ -71,12 +72,7 @@ public class SVGParser {
 	 * @return The first {@link Node} with an ID, or the root node if none is found.
 	 */
 	public static Node getSvgId(Node node) {
-		if (node.getId() != null) {
-			return node;
-		} else if (node.getParent() != null) {
-			return getSvgId(node.getParent());
-		}
-		return node;
+		return climb(node, test -> test.getId() != null);
 	}
 
 	/**
@@ -88,15 +84,9 @@ public class SVGParser {
 	 *         is found.
 	 */
 	public static Node getSvgStyleClass(Node node) {
-		if (!node.getStyleClass().isEmpty()) {
-			return node;
-		} else if (node.getParent() != null) {
-			return getSvgStyleClass(node.getParent());
-		}
-		return node;
+		return climb(node, test -> !test.getStyleClass().isEmpty());
 	}
 
-	
 	/**
 	 * Traverses the node hierarchy upwards to find the first parent (or the node
 	 * itself) that has Properties (includes the "data-" from SVG.
@@ -106,11 +96,12 @@ public class SVGParser {
 	 *         is found.
 	 */
 	public static Node getSvgProperties(Node node) {
-		if (!node.getProperties().isEmpty()) {
+		return climb(node, n -> !n.getProperties().isEmpty());
+	}
+
+	private static Node climb(Node node, Predicate<Node> test) {
+		if (test.test(node) || node.getParent() == null)
 			return node;
-		} else if (node.getParent() != null) {
-			return getSvgProperties(node.getParent());
-		}
-		return node;
+		return climb(node.getParent(), test);
 	}
 }

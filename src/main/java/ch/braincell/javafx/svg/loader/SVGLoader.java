@@ -2,9 +2,12 @@ package ch.braincell.javafx.svg.loader;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Stack;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
@@ -43,7 +46,7 @@ public class SVGLoader extends DefaultHandler {
 	private StringBuffer buffer = null;
 
 	private final Map<String, SVGNode<?>> nodeFactories = new HashMap<>();
-	private final Stack<Node> nodeStack = new Stack<>();
+	private final Deque<Node> nodeStack = new ArrayDeque<>();
 
 	private EventHandler<? super MouseEvent> mouseEvent = null;
 
@@ -134,10 +137,8 @@ public class SVGLoader extends DefaultHandler {
 	public void startElement(String uri, String localName, String qName, Attributes attr) throws SAXException {
 		//////////////////////////////////////////////////////////////////////
 		// convert attributes to a Map
-		Map<String, String> attributes = new HashMap<>(attr.getLength());
-		for (int i = 0; i < attr.getLength(); i++) {
-			attributes.put(attr.getQName(i), attr.getValue(i));
-		}
+		Map<String, String> attributes = IntStream.range(0, attr.getLength()).boxed()
+				.collect(Collectors.toMap(attr::getQName, attr::getValue));
 
 		//////////////////////////////////////////////////////////////////////
 		// initialize paint servers
