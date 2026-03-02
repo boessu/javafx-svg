@@ -4,10 +4,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 import ch.braincell.javafx.svg.elem.SVGNode;
-import javafx.event.EventHandler;
+import ch.braincell.javafx.svg.loader.MouseEventHandler;
 import javafx.scene.Group;
 import javafx.scene.Node;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Shape;
 
@@ -73,13 +72,13 @@ public class DefineHandler {
 		System.out.println(defines);
 	}
 
-	public void applyClipAttribute(Node node, Map<String, String> attributes, EventHandler<? super MouseEvent> mouseEvent) {
+	public void applyClipAttribute(Node node, Map<String, String> attributes, MouseEventHandler mouseEvents) {
 		String clipValue = attributes.get("clip-path");
 		if (clipValue != null && clipValue.startsWith("url(#")) {
 			String id = clipValue.substring(5, clipValue.length() - 1);
 			Define clipDef = get(id);
 			if (clipDef != null) {
-				Node clipNode = inflateDefine(clipDef, mouseEvent);
+				Node clipNode = inflateDefine(clipDef, mouseEvents);
 				node.setClip(clipNode);
 			}
 		}
@@ -96,7 +95,7 @@ public class DefineHandler {
 	 * </p>
 	 * * @param attributes The attribute map of the {@code <use>} tag.
 	 */
-	public Node resolveUse(Map<String, String> attributes, EventHandler<? super MouseEvent> mouseEvent) {
+	public Node resolveUse(Map<String, String> attributes, MouseEventHandler mouseEvents) {
 		String referenceId = attributes.getOrDefault("href", attributes.get("xlink:href"));
 		if (referenceId == null || !referenceId.startsWith("#"))
 			return null;
@@ -107,7 +106,7 @@ public class DefineHandler {
 			return null;
 
 		// 1. Inflate the template (this handles nested <use> inside the def!)
-		Node replicatedNode = inflateDefine(def, mouseEvent);
+		Node replicatedNode = inflateDefine(def, mouseEvents);
 		if (replicatedNode == null)
 			return null;
 
@@ -152,20 +151,20 @@ public class DefineHandler {
 	 * @return A fully constructed JavaFX Node branch, or {@code null} if the
 	 *         element type is unsupported.
 	 */
-	private Node inflateDefine(Define def, EventHandler<? super MouseEvent> mouseEvent) {
+	private Node inflateDefine(Define def, MouseEventHandler mouseEvents) {
 		if (def == null)
 			return null;
 
 		// IF the definition itself is a <use> tag (like in the European Flag)
 		if ("use".equals(def.getElementName())) {
-			return resolveUse(def.getAttributes(), mouseEvent);
+			return resolveUse(def.getAttributes(), mouseEvents);
 		}
 
 		// Handle <clipPath> as a container
 		if ("clipPath".equals(def.getElementName())) {
 			Group clipGroup = new Group();
 			for (Define childDef : def.getChilds()) {
-				Node childNode = inflateDefine(childDef, mouseEvent);
+				Node childNode = inflateDefine(childDef, mouseEvents);
 				if (childNode != null) {
 					// IMPORTANT: JavaFX clips only work if the shape has a fill
 					if (childNode instanceof Shape shape) {
@@ -183,12 +182,12 @@ public class DefineHandler {
 		if (renderer == null)
 			return null;
 
-		Node node = renderer.begin(def.getAttributes(), mouseEvent);
+		Node node = renderer.begin(def.getAttributes(), mouseEvents);
 
 		// Handle Containers (Recursive step for children)
 		if (def.isContainer() && node instanceof Group javafxGroup) {
 			for (Define childDef : def.getChilds()) {
-				Node childNode = inflateDefine(childDef, mouseEvent);
+				Node childNode = inflateDefine(childDef, mouseEvents);
 				if (childNode != null) {
 					javafxGroup.getChildren().add(childNode);
 				}

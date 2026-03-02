@@ -8,8 +8,9 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import ch.braincell.javafx.svg.elem.attr.SVGColor;
+import ch.braincell.javafx.svg.elem.attr.SVGLength;
 import ch.braincell.javafx.svg.elem.attr.SVGTransform;
-import ch.braincell.javafx.svg.elem.attr.SVGType;
 import javafx.geometry.Point2D;
 import javafx.scene.transform.Transform;
 
@@ -51,7 +52,7 @@ public abstract class SVGGradient {
 		if (stopOpacity == null)
 			stopOpacity = stopAttributes.get("stop-opacity");
 
-		String color = SVGType.toHexColor.apply(stopColor, stopOpacity);
+		String color = SVGColor.toHexColor.apply(stopColor, stopOpacity);
 		currentStops.add(color + " " + offset);
 	}
 
@@ -118,7 +119,7 @@ public abstract class SVGGradient {
 			if (value.endsWith("%")) {
 				return Double.parseDouble(value.replace("%", "")) / 100.0;
 			} else {
-				double px = SVGType.lengthToDouble.apply(value);
+				double px = SVGLength.toDouble.apply(value);
 				return proportional ? px / 100.0 : px;
 			}
 		} catch (NumberFormatException e) {

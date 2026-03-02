@@ -2,8 +2,9 @@ package ch.braincell.javafx.svg.elem;
 
 import java.util.Map;
 
+import ch.braincell.javafx.svg.elem.attr.SVGDouble;
 import ch.braincell.javafx.svg.elem.attr.SVGObject;
-import ch.braincell.javafx.svg.elem.attr.SVGType;
+import ch.braincell.javafx.svg.elem.attr.SVGString;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
@@ -12,12 +13,12 @@ import javafx.scene.text.FontWeight;
  * TODO: Should be more of a sort of an SVGObject like SVGTransform?
  */
 public class AttrFont extends SVGElement<Font> {
-	protected final static SVGObject<String> fontFamily = new SVGObject<>("font-family", SVGType.toString);
+	protected final static SVGString fontFamily = new SVGString("font-family");
 	protected final static SVGObject<FontWeight> fontWeight = new SVGObject<>("font-weight",
 			fw -> FontWeight.findByName(fw));
 	protected final static SVGObject<FontPosture> fontStyle = new SVGObject<>("font-style",
 			fs -> FontPosture.findByName(fs));
-	protected final static SVGObject<Double> fontSize = new SVGObject<>("font-size", SVGType.toDouble);
+	protected final static SVGDouble fontSize = new SVGDouble("font-size");
 
 	protected AttrFont() {
 		super("fontattributes");

@@ -1,23 +1,15 @@
 package ch.braincell.javafx.svg.elem.attr;
 
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.function.BiFunction;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import ch.braincell.javafx.svg.loader.SVGLoader;
-import javafx.scene.paint.Color;
-import javafx.scene.paint.Paint;
 
-public class SVGType {
-
-	private final static Pattern urlPattern = Pattern.compile("url\\(#([_a-zA-Z0-9\\-\\.]+)\\)");
+public class SVGCSS extends SVGObject<String> {
 
 	private static final Map<String, String> translationMap;
 
@@ -56,118 +48,11 @@ public class SVGType {
 		translationMap = Collections.unmodifiableMap(tempMap);
 	}
 
-	public static final Function<String, Paint> toPaint = t -> {
-		if (urlPattern.matcher(t).matches()) {
-			// cut out "id" in url(#id)
-			return Paint.valueOf(SVGLoader.getPaintServer(t.substring(5, t.length() - 1)));
-		}
-		return Paint.valueOf(t);
-	};
-	public static final Function<String, String> toString = t -> t != null ? t : null;
-	public static final Function<String, Collection<String>> toStringList = t -> {
-		if (t != null && !t.isBlank()) {
-			return List.of(t.split("\\s+"));
-		}
-		return List.of();
-	};
-	public static final Function<String, Double> toDouble = t -> t != null ? Double.parseDouble(t) : null;
-	public static final Function<String, Double> lengthToDouble = fpString -> {
-		Double result = null;
-		String unit = null;
+	public SVGCSS(String qName) {
+		super(qName, toString);
+	}
 
-		if (fpString != null) {
-			if (Character.isDigit(fpString.charAt(fpString.length() - 1))) {
-				result = Double.parseDouble(fpString);
-			} else {
-				result = Double.parseDouble(fpString.substring(0, fpString.length() - 2));
-				unit = fpString.substring(fpString.length() - 2);
-				switch (unit) {
-				case "in" -> result = result * 96;
-				case "cm" -> result = result * 37.795;
-				case "mm" -> result = result * 3.7795;
-				case "pt" -> result = result * 1.3333;
-				case "pc" -> result = result * 16;
-				}
-			}
-		}
-		return result;
-	};
-
-	public static final BiFunction<String, Double, Double> relativeToDouble = (fpString, fpReference) -> {
-		Double result = null;
-		String unit = null;
-
-		if (fpString != null) {
-			if (fpString.matches("[+-]?((\\d+(\\.\\d*)?)|(\\.\\d+))([eE][+-]?\\d+)?")) {
-				result = Double.parseDouble(fpString);
-			} else {
-				if (fpString.charAt(fpString.length() - 1) == '%') {
-					result = Double.parseDouble(fpString.substring(0, fpString.length() - 1));
-					result = result * fpReference / 100;
-				} else {
-					result = Double.parseDouble(fpString.substring(0, fpString.length() - 2));
-					unit = fpString.substring(fpString.length() - 2);
-
-					switch (unit) {
-					case "in" -> result = result * 96;
-					case "cm" -> result = result * 37.795;
-					case "mm" -> result = result * 3.7795;
-					case "pt" -> result = result * 1.3333;
-					case "pc" -> result = result * 16;
-					case "em" -> result = result * fpReference;
-					case "ex" -> result = result * fpReference;
-					}
-				}
-			}
-		}
-		return result;
-	};
-
-	public static final BiFunction<String, String, String> toHexColor = (String colorStr, String opacityStr) -> {
-		if (colorStr == null || colorStr.equalsIgnoreCase("none")) {
-			return "transparent";
-		}
-
-		String cs = colorStr.trim();
-		if (cs.startsWith("url(")) {
-			return cs;
-		}
-
-		Color color;
-		try {
-			color = Color.web(cs);
-		} catch (Exception e) {
-			// Fallback for rgb(...) notation; otherwise default to black
-			if (cs.startsWith("rgb(")) {
-				try {
-					String[] parts = cs.substring(4, cs.length() - 1).split(",");
-					int r = Integer.parseInt(parts[0].trim());
-					int g = Integer.parseInt(parts[1].trim());
-					int b = Integer.parseInt(parts[2].trim());
-					color = Color.rgb(r, g, b);
-				} catch (Exception ex) {
-					color = Color.BLACK;
-				}
-			} else {
-				color = Color.BLACK;
-			}
-		}
-
-		// Apply stop-opacity if present
-		double alpha = parseOpacity(opacityStr, color.getOpacity());
-		alpha = Math.max(0.0, Math.min(1.0, alpha));
-
-		color = new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
-
-		int r = (int) Math.round(color.getRed() * 255);
-		int g = (int) Math.round(color.getGreen() * 255);
-		int b = (int) Math.round(color.getBlue() * 255);
-		int a = (int) Math.round(color.getOpacity() * 255);
-
-		return String.format("#%02x%02x%02x%02x", r, g, b, a);
-	};
-
-	public static final Function<String, String> toCSS = css -> {
+	public static final Function<String, String> toString = css -> {
 		if (css == null || css.isBlank())
 			return css;
 
@@ -256,25 +141,11 @@ public class SVGType {
 				String painter = SVGLoader.getPaintServer(id);
 				target.put(fxKey, painter != null ? painter : "none");
 			} else {
-				target.put(fxKey, toHexColor.apply(color, opacity));
+				target.put(fxKey, SVGColor.toHexColor.apply(color, opacity));
 			}
 			source.remove(svgKey);
 			source.remove(opacityKey);
 		}
 	}
 
-	private static double parseOpacity(String opacityStr, double defaultValue) {
-		if (opacityStr == null || opacityStr.isBlank()) {
-			return defaultValue;
-		}
-		try {
-			String trimmed = opacityStr.trim();
-			if (trimmed.endsWith("%")) {
-				return Double.parseDouble(trimmed.substring(0, trimmed.length() - 1)) / 100.0;
-			}
-			return Double.parseDouble(trimmed);
-		} catch (NumberFormatException e) {
-			return defaultValue;
-		}
-	}
 }

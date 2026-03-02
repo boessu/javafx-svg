@@ -5,11 +5,11 @@ import java.util.function.Function;
 
 import javafx.beans.value.WritableValue;
 
-public abstract class SVGAttribute<TYPE> {
+abstract class SVGFunctionAttribute<TYPE> {
 	private final String attribute;
 	private final Function<String, TYPE> convert;
 
-	protected SVGAttribute(String qName, Function<String, TYPE> convert) {
+	protected SVGFunctionAttribute(String qName, Function<String, TYPE> convert) {
 		this.attribute = qName;
 		this.convert = convert;
 	}

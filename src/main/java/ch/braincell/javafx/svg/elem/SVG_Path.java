@@ -2,12 +2,11 @@ package ch.braincell.javafx.svg.elem;
 
 import java.util.Map;
 
-import ch.braincell.javafx.svg.elem.attr.SVGObject;
-import ch.braincell.javafx.svg.elem.attr.SVGType;
+import ch.braincell.javafx.svg.elem.attr.SVGString;
 import javafx.scene.shape.SVGPath;
 
 public class SVG_Path extends SVGShape<SVGPath> {
-	protected final static SVGObject<String> d = new SVGObject<>("d", SVGType.toString);
+	protected final static SVGString d = new SVGString("d");
 
 	public SVG_Path() {
 		super("path");

@@ -6,8 +6,9 @@ import java.util.List;
 import java.util.Map;
 
 import ch.braincell.javafx.svg.elem.attr.SVGDouble;
+import ch.braincell.javafx.svg.elem.attr.SVGLength;
 import ch.braincell.javafx.svg.elem.attr.SVGObject;
-import ch.braincell.javafx.svg.elem.attr.SVGType;
+import ch.braincell.javafx.svg.elem.attr.SVGPaint;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Shape;
@@ -15,25 +16,25 @@ import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 
 public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
-	protected final static SVGObject<Paint> stroke = new SVGObject<>("stroke", SVGType.toPaint);
-	protected final static SVGDouble strokeDashOffset = new SVGDouble("stroke-dashoffset", SVGType.lengthToDouble);
-	protected final static SVGDouble strokeMiterLimit = new SVGDouble("stroke-miterlimit", SVGType.toDouble);
-	protected final static SVGDouble strokeWidth = new SVGDouble("stroke-width", SVGType.lengthToDouble);
+	protected final static SVGPaint stroke = new SVGPaint("stroke");
+	protected final static SVGLength strokeDashOffset = new SVGLength("stroke-dashoffset");
+	protected final static SVGDouble strokeMiterLimit = new SVGDouble("stroke-miterlimit");
+	protected final static SVGLength strokeWidth = new SVGLength("stroke-width");
 	protected final static SVGObject<StrokeLineCap> strokeLineCap = new SVGObject<>("stroke-linecap",
 			t -> StrokeLineCap.valueOf(t.toUpperCase()));
 	protected final static SVGObject<StrokeLineJoin> strokeLineJoin = new SVGObject<>("stroke-linejoin",
 			t -> StrokeLineJoin.valueOf(t.toUpperCase()));
-	protected final static SVGDouble cx = new SVGDouble("cx", SVGType.lengthToDouble);
-	protected final static SVGDouble cy = new SVGDouble("cy", SVGType.lengthToDouble);
-	protected final static SVGDouble rx = new SVGDouble("rx", SVGType.lengthToDouble);
-	protected final static SVGDouble ry = new SVGDouble("ry", SVGType.lengthToDouble);
-	protected final static SVGDouble r = new SVGDouble("r", SVGType.lengthToDouble);
-	protected final static SVGDouble x1 = new SVGDouble("x1", SVGType.lengthToDouble);
-	protected final static SVGDouble y1 = new SVGDouble("y1", SVGType.lengthToDouble);
-	protected final static SVGDouble x2 = new SVGDouble("x2", SVGType.lengthToDouble);
-	protected final static SVGDouble y2 = new SVGDouble("y2", SVGType.lengthToDouble);
-	protected final static SVGObject<Paint> fill = new SVGObject<>("fill", SVGType.toPaint);
-	protected final static SVGDouble opacity = new SVGDouble("fill-opacity", SVGType.toDouble);
+	protected final static SVGLength cx = new SVGLength("cx");
+	protected final static SVGLength cy = new SVGLength("cy");
+	protected final static SVGLength rx = new SVGLength("rx");
+	protected final static SVGLength ry = new SVGLength("ry");
+	protected final static SVGLength r = new SVGLength("r");
+	protected final static SVGLength x1 = new SVGLength("x1");
+	protected final static SVGLength y1 = new SVGLength("y1");
+	protected final static SVGLength x2 = new SVGLength("x2");
+	protected final static SVGLength y2 = new SVGLength("y2");
+	protected final static SVGPaint fill = new SVGPaint("fill");
+	protected final static SVGDouble opacity = new SVGDouble("fill-opacity");
 	protected final static SVGObject<Collection<Double>> points = new SVGObject<>("points", points -> {
 		List<Double> pointz = new ArrayList<>();
 		String[] pointarray = points.split(",");

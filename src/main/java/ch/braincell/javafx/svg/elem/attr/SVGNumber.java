@@ -6,9 +6,9 @@ import java.util.function.Function;
 import javafx.beans.value.WritableNumberValue;
 import javafx.beans.value.WritableValue;
 
-public abstract class SVGNumberAttr<TYPE extends Number> extends SVGAttribute<TYPE>{
+abstract class SVGNumber<TYPE extends Number> extends SVGFunctionAttribute<TYPE>{
 
-	protected SVGNumberAttr(String qName, Function<String, TYPE> convert) {
+	protected SVGNumber(String qName, Function<String, TYPE> convert) {
 		super(qName, convert);
 	}
 

@@ -3,6 +3,7 @@ package ch.braincell.javafx.svg;
 import java.util.function.Predicate;
 
 import ch.braincell.javafx.svg.define.DefineHandler;
+import ch.braincell.javafx.svg.loader.MouseEventHandler;
 import ch.braincell.javafx.svg.loader.SVGLoader;
 import javafx.event.EventHandler;
 import javafx.scene.Group;
@@ -43,12 +44,29 @@ public class SVGParser {
 	 * Parses an SVG String and creates a Node tree internally, which can be
 	 * accessed with {@link SVGLoader#getRoot()}
 	 * 
-	 * @param svg   the SVG string to parse.
-	 * @param event an event handler which can be used to handle mouse events on the
-	 *              resulting nodes.
+	 * @param svg     the SVG string to parse.
+	 * @param onClick an event handler which can be used to handle mouse clicking
+	 *                events on the resulting nodes.
 	 */
-	public void parse(String svg, EventHandler<? super MouseEvent> event) {
-		loader.parseSVG(svg, event);
+	public void parse(String svg, EventHandler<? super MouseEvent> onClick) {
+		loader.parseSVG(svg, new MouseEventHandler(onClick, null, null));
+	}
+
+	/**
+	 * Parses an SVG String and creates a Node tree internally, which can be
+	 * accessed with {@link SVGLoader#getRoot()}
+	 * 
+	 * @param svg       the SVG string to parse.
+	 * @param onClick   an event handler which can be used to handle mouse clicking
+	 *                  events on the resulting nodes.
+	 * @param onEntered an event handler which can be used to handle mouse entering
+	 *                  events on the resulting nodes.
+	 * @param onExited  an event handler which can be used to handle mouse exiting
+	 *                  events on the resulting nodes.
+	 */
+	public void parse(String svg, EventHandler<? super MouseEvent> onClick, EventHandler<? super MouseEvent> onEntered,
+			EventHandler<? super MouseEvent> onExited) {
+		loader.parseSVG(svg, new MouseEventHandler(onClick, onEntered, onExited));
 	}
 
 	/**

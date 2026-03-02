@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
@@ -33,10 +34,8 @@ import ch.braincell.javafx.svg.elem.SVGText;
 import ch.braincell.javafx.svg.elem.SVG_Path;
 import ch.braincell.javafx.svg.paint.PaintServerHandler;
 import ch.braincell.javafx.svg.paint.SVGGradient;
-import javafx.event.EventHandler;
 import javafx.scene.Group;
 import javafx.scene.Node;
-import javafx.scene.input.MouseEvent;
 
 public class SVGLoader extends DefaultHandler {
 	private final SAXParser parser;
@@ -48,7 +47,7 @@ public class SVGLoader extends DefaultHandler {
 	private final Map<String, SVGNode<?>> nodeFactories = new HashMap<>();
 	private final Deque<Node> nodeStack = new ArrayDeque<>();
 
-	private EventHandler<? super MouseEvent> mouseEvent = null;
+	private MouseEventHandler mouseEvents = null;
 
 	private final DefineHandler defineHandler;
 	private final SVGStyleStack styleStack = new SVGStyleStack();
@@ -66,8 +65,7 @@ public class SVGLoader extends DefaultHandler {
 			throw new RuntimeException(e);
 		}
 
-		putSVGElements(nodeFactories, //
-				new SVGGroup(), //
+		Stream.of(new SVGGroup(), //
 				new SVGCircle(), //
 				new SVGEllipse(), //
 				new SVGImage(), //
@@ -76,7 +74,7 @@ public class SVGLoader extends DefaultHandler {
 				new SVGPolygon(), //
 				new SVGPolyline(), //
 				new SVGRectangle(), //
-				new SVGText());
+				new SVGText()).forEach(node -> nodeFactories.put(node.getQName(), node));
 
 		defineHandler = new DefineHandler(nodeFactories);
 
@@ -91,28 +89,22 @@ public class SVGLoader extends DefaultHandler {
 		styleStack.clear();
 	}
 
-	private void putSVGElements(Map<String, SVGNode<?>> nodesMap, SVGNode<?>... elements) {
-		for (SVGNode<?> element : elements) {
-			nodesMap.put(element.getQName(), element);
-		}
-	}
-
 	/**
 	 * Parses an SVG String and creates a Node tree internally, which can be
 	 * accessed with {@link SVGLoader#getRoot()}
 	 * 
-	 * @param svg   the SVG string to parse.
-	 * @param event an event handler which can be used to handle mouse events on the
-	 *              resulting nodes.
+	 * @param svg           the SVG string to parse.
+	 * @param onmouseEvents an event handler which can be used to handle mouse
+	 *                      events on the resulting nodes.
 	 */
-	public void parseSVG(String svg, EventHandler<? super MouseEvent> event) {
+	public void parseSVG(String svg, MouseEventHandler mouseEvents) {
 		try {
-			mouseEvent = event;
+			this.mouseEvents = mouseEvents;
 			parser.parse(new InputSource(new StringReader(svg)), this);
 		} catch (SAXException | IOException e) {
 			throw new RuntimeException(e);
 		} finally {
-			mouseEvent = null;
+			this.mouseEvents = null;
 		}
 	}
 
@@ -162,7 +154,7 @@ public class SVGLoader extends DefaultHandler {
 		case "defs" -> defineHandler.startDefine();
 		case "use" -> {
 			styleStack.mergeAttributes(attributes);
-			Node node = defineHandler.resolveUse(attributes, mouseEvent);
+			Node node = defineHandler.resolveUse(attributes, mouseEvents);
 			if (node != null) {
 				activeGroup.getChildren().add(node);
 			}
@@ -185,12 +177,12 @@ public class SVGLoader extends DefaultHandler {
 				if (svgNode.getType() == Group.class) {
 					styleStack.pushAttributes(attributes);
 					Group beforeGroup = activeGroup;
-					activeGroup = (Group) svgNode.begin(attributes, mouseEvent);
+					activeGroup = (Group) svgNode.begin(attributes, mouseEvents);
 					beforeGroup.getChildren().add(activeGroup);
 				} else {
 					styleStack.mergeAttributes(attributes);
-					Node node = svgNode.begin(attributes, mouseEvent);
-					defineHandler.applyClipAttribute(node, attributes, mouseEvent);
+					Node node = svgNode.begin(attributes, mouseEvents);
+					defineHandler.applyClipAttribute(node, attributes, mouseEvents);
 					nodeStack.push(node);
 				}
 			}
