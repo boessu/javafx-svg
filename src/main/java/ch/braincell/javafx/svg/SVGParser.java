@@ -45,6 +45,17 @@ public class SVGParser {
 	 * accessed with {@link SVGLoader#getRoot()}
 	 * 
 	 * @param svg     the SVG string to parse.
+	 */
+	public void parse(String svg) {
+		loader.parseSVG(svg, new MouseEventHandler(null, null, null));
+	}
+
+	
+	/**
+	 * Parses an SVG String and creates a Node tree internally, which can be
+	 * accessed with {@link SVGLoader#getRoot()}
+	 * 
+	 * @param svg     the SVG string to parse.
 	 * @param onClick an event handler which can be used to handle mouse clicking
 	 *                events on the resulting nodes.
 	 */
