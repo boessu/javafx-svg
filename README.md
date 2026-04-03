@@ -1,0 +1,72 @@
+# JavaFX SVG Parser
+
+A robust, modular SVG parser and renderer for JavaFX. This library converts SVG files directly into JavaFX Scene Graph nodes, providing high-fidelity vector graphics with support for gradients, filters, and interactivity.
+
+## 🚀 Key Features
+* **Native JavaFX Integration**: Converts SVG elements like paths, circles, and rectangles directly into JavaFX `Node` objects.
+* **Advanced Styling**: Supports CSS styling via `SVGCSS` and a managed `SVGStyleStack`.
+* **Filter & Effect Support**: Handles complex SVG effects through a dedicated `SVGFilterBuilder` and `EffectHandler`.
+* **Gradient Support**: Full implementation of Linear and Radial gradients.
+* **Interactive Components**: Includes a `ZoomableScrollPane` for easy navigation of large vector graphics.
+* **Event Handling**: Built-in support for mouse events on SVG elements.
+
+## ⚠️ Current Limitations
+As this is a lightweight parser designed for performance and JavaFX native compatibility, some advanced SVG features are not yet supported:
+* **Animations:** SMIL (`<animate>`) and Scripting (`<script>`) are not supported.
+* **Complex Filters:** While basic filters work, multi-stage or custom SVG filters may not render identical to a browser.
+* **External CSS:** Styling is currently limited to inline attributes and internal `<style>` blocks.
+* **Advanced Text:** Features like `textPath` or specific SVG glyph handling are not implemented.
+* **Large Files:** Very large SVGs with tens of thousands of paths may impact the JavaFX UI thread during the initial parsing phase.
+
+## 📦 Installation
+Add the following dependency to your `pom.xml`:
+```xml
+<dependency>
+    <groupId>ch.braincell</groupId>
+    <artifactId>javafx.svg</artifactId>
+    <version>0.9.2</version>
+</dependency>
+```
+For Modular Projects, add this to your ```module-info.java```:
+```Java
+requires ch.braincell.javafx.svg;
+```
+
+## 🛠 Usage
+### Loading an SVG
+Use the ```SVGLoader``` to parse an SVG file into a JavaFX Group:
+Java
+```Java
+import ch.braincell.javafx.svg.loader.SVGLoader;
+import javafx.scene.Group;
+
+// Load from your resources
+Group svgNode = SVGLoader.load(getClass().getResource("/path/to/image.svg"));
+```
+
+### Displaying in a Zoomable Pane
+To take advantage of the built-in zoom functionality:
+```Java
+import ch.braincell.javafx.ZoomableScrollPane;
+
+ZoomableScrollPane scrollPane = new ZoomableScrollPane(svgNode);
+scene.setRoot(scrollPane);
+```
+
+## 📂 Project Architecture
+The library is organized into specialized packages for a clean separation of concerns:
+| Package                              | Responsibility                                       |
+| :---                                 | :---                                                 |
+| ```ch.braincell.javafx.svg.elem```   | SVG primitives (Path, Circle, Rectangle, Text, etc.) |
+| ```ch.braincell.javafx.svg.paint```  | Gradient management and Paint server handling        |
+| ```ch.braincell.javafx.svg.filter``` | Implementation of SVG filter primitives and effects  |
+| ```ch.braincell.javafx.svg.loader``` | Core parsing logic, Stylesheet handling, and IO      |
+| ```ch.braincell.javafx.svg.define``` | Handles <defs> and reusable SVG assets               |
+
+## ⚙️ Requirements
+- Java: 21 or higher 
+- JavaFX: 21 or higher 
+
+## 📄 License
+
+This project is open source. (Refer to your LICENSE file for details).
