@@ -2,13 +2,17 @@
 
 A robust, modular SVG parser and renderer for JavaFX. This library converts SVG files directly into JavaFX Scene Graph nodes, providing high-fidelity vector graphics with support for gradients, filters, and interactivity.
 
+# JavaFX SVG Parser
+
+A robust, modular SVG parser and renderer for JavaFX. This library converts SVG files directly into JavaFX Scene Graph nodes, providing high-fidelity vector graphics with support for gradients, filters, and full interactivity.
+
 ## 🚀 Key Features
-* **Native JavaFX Integration**: Converts SVG elements like paths, circles, and rectangles directly into JavaFX `Node` objects.
-* **Advanced Styling**: Supports CSS styling via `SVGCSS` and a managed `SVGStyleStack`.
-* **Filter & Effect Support**: Handles complex SVG effects through a dedicated `SVGFilterBuilder` and `EffectHandler`.
-* **Gradient Support**: Full implementation of Linear and Radial gradients.
-* **Interactive Components**: Includes a `ZoomableScrollPane` for easy navigation of large vector graphics.
-* **Event Handling**: Built-in support for mouse events on SVG elements.
+
+* [cite_start]**Native JavaFX Integration**: Converts SVG elements (Path, Circle, Rectangle, Text, etc.) directly into JavaFX `Node` objects.
+* [cite_start]**Advanced Styling**: Supports CSS styling and a managed `SVGStyleStack` for dynamic look-and-feel[cite: 5, 6].
+* [cite_start]**Filter & Effect Support**: Handles complex SVG effects through a dedicated `SVGFilterBuilder` and `EffectHandler`.
+* [cite_start]**Interactivity**: Built-in support for attaching event handlers to SVG elements via `MouseEventHandler`, allowing for clickable and interactive vector assets.
+* [cite_start]**Zoomable Components**: Includes a `ZoomableScrollPane` for easy navigation of large or detailed vector graphics.
 
 ## ⚠️ Current Limitations
 As this is a lightweight parser designed for performance and JavaFX native compatibility, some advanced SVG features are not yet supported:
@@ -37,11 +41,12 @@ requires ch.braincell.javafx.svg;
 Use the ```SVGLoader``` to parse an SVG file into a JavaFX Group:
 Java
 ```Java
-import ch.braincell.javafx.svg.loader.SVGLoader;
+import ch.braincell.javafx.svg.SVGParser;
 import javafx.scene.Group;
 
-// Load from your resources
-Group svgNode = SVGLoader.load(getClass().getResource("/path/to/image.svg"));
+// Initialize the parser and load your SVG
+SVGParser parser = new SVGParser();
+Group svgNode = parser.load(getClass().getResource("/path/to/vector.svg"));
 ```
 
 ### Displaying in a Zoomable Pane
