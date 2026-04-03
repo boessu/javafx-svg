@@ -5,7 +5,6 @@ import java.util.Map;
 
 import ch.braincell.javafx.svg.elem.attr.SVGCSS;
 import ch.braincell.javafx.svg.elem.attr.SVGLength;
-import ch.braincell.javafx.svg.elem.attr.SVGObject;
 import ch.braincell.javafx.svg.elem.attr.SVGString;
 import ch.braincell.javafx.svg.elem.attr.SVGStringList;
 import ch.braincell.javafx.svg.elem.attr.SVGTransform;
@@ -25,7 +24,7 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE> {
 	public final static SVGTransform transform = SVGTransform.transform;
 
 	// text specific attributes
-	protected final static SVGObject<String> textDecoration = new SVGString("text-decoration");
+	protected final static SVGString textDecoration = new SVGString("text-decoration");
 	protected final static AttrFont font = new AttrFont();
 
 	protected SVGNode(String qName) {

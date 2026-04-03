@@ -32,6 +32,7 @@ import ch.braincell.javafx.svg.elem.SVGPolyline;
 import ch.braincell.javafx.svg.elem.SVGRectangle;
 import ch.braincell.javafx.svg.elem.SVGText;
 import ch.braincell.javafx.svg.elem.SVG_Path;
+import ch.braincell.javafx.svg.filter.EffectHandler;
 import ch.braincell.javafx.svg.paint.PaintServerHandler;
 import ch.braincell.javafx.svg.paint.SVGGradient;
 import javafx.scene.Group;
@@ -51,8 +52,10 @@ public class SVGLoader extends DefaultHandler {
 
 	private final DefineHandler defineHandler;
 	private final SVGStyleStack styleStack = new SVGStyleStack();
+	private final EffectHandler effectHandler = new EffectHandler();
 	private static final PaintServerHandler paintServerHandler = new PaintServerHandler();
-
+	
+	
 	public SVGLoader() {
 		SAXParserFactory factory = SAXParserFactory.newInstance();
 		factory.setValidating(false);
@@ -87,6 +90,7 @@ public class SVGLoader extends DefaultHandler {
 		paintServerHandler.clear();
 		defineHandler.clear();
 		styleStack.clear();
+		effectHandler.clear();
 	}
 
 	/**
@@ -133,6 +137,11 @@ public class SVGLoader extends DefaultHandler {
 				.collect(Collectors.toMap(attr::getQName, attr::getValue));
 
 		//////////////////////////////////////////////////////////////////////
+		// initialize effects (filters)
+		if (effectHandler.start(qName, attributes))
+	        return;
+
+		//////////////////////////////////////////////////////////////////////
 		// initialize paint servers
 		if (paintServerHandler.start(qName, attributes))
 			return;
@@ -150,6 +159,7 @@ public class SVGLoader extends DefaultHandler {
 		// handle all other tags outside defines and paint servers
 		switch (qName) {
 		case "style" -> {
+			// no/op
 		}
 		case "defs" -> defineHandler.startDefine();
 		case "use" -> {
@@ -165,7 +175,7 @@ public class SVGLoader extends DefaultHandler {
 		case "animate", "set", "animateTransform", "mpath", "title", "desc" -> {
 			// ignored / not supported SVG Leafs.
 		}
-		case "svg", "symbol", "marker", "pattern", "mask", "filter" -> {
+		case "svg", "symbol", "marker", "pattern", "mask" -> {
 			// ignored / not supported containers
 		}
 
@@ -182,6 +192,10 @@ public class SVGLoader extends DefaultHandler {
 				} else {
 					styleStack.mergeAttributes(attributes);
 					Node node = svgNode.begin(attributes, mouseEvents);
+					String filterAttr = attributes.get("filter");
+					if (filterAttr != null) {
+						node.setEffect(effectHandler.getEffect(filterAttr, node));
+					}
 					defineHandler.applyClipAttribute(node, attributes, mouseEvents);
 					nodeStack.push(node);
 				}
@@ -213,6 +227,11 @@ public class SVGLoader extends DefaultHandler {
 	@Override
 	public void endElement(String uri, String localName, String qName) throws SAXException {
 
+		//////////////////////////////////////////////////////////////////////
+		// create effects
+		if (effectHandler.end(qName))
+	        return;
+		
 		//////////////////////////////////////////////////////////////////////
 		// create paint servers
 		if (paintServerHandler.end(qName))

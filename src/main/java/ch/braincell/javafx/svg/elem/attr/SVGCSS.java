@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 
 import ch.braincell.javafx.svg.loader.SVGLoader;
 
-public class SVGCSS extends SVGObject<String> {
+public class SVGCSS extends SVGFunctionAttribute<String> {
 
 	private static final Map<String, String> translationMap;
 

@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 import ch.braincell.javafx.svg.loader.SVGLoader;
 import javafx.scene.paint.Paint;
 
-public class SVGPaint extends SVGObject<Paint> {
+public class SVGPaint extends SVGFunctionAttribute<Paint> {
 	private final static Pattern urlPattern = Pattern.compile("url\\(#([_a-zA-Z0-9\\-\\.]+)\\)");
 
 	public SVGPaint(String qName) {

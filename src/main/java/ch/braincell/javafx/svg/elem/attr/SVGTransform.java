@@ -81,7 +81,7 @@ import javafx.scene.transform.Translate;
  * </tr>
  * </table>
  */
-public class SVGTransform extends SVGObject<Collection<Transform>> {
+public class SVGTransform extends SVGFunctionAttribute<Collection<Transform>> {
 
 	public static final SVGTransform transform = new SVGTransform("transform");
 	public static final SVGTransform gradientTransform = new SVGTransform("gradientTransform");
