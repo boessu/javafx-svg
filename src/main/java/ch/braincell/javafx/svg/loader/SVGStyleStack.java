@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class SVGStyleStack {
+class SVGStyleStack {
 	// Inheritance of styles
 	private final Deque<Map<String, String>> styleStack;
 	// list of tags which will be inheritated
@@ -68,7 +68,7 @@ public class SVGStyleStack {
 		Map<String, String> source = new HashMap<>(styleStack.peek());
 		source.forEach(attributes::putIfAbsent);
 	}
-
+	
 	public Map<String, String> popAttributes() {
 		return styleStack.pop();
 	}

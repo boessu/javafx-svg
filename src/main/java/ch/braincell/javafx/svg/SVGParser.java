@@ -29,8 +29,8 @@ import javafx.scene.input.MouseEvent;
  * <li><b>Event Handling:</b> Allows attaching a global {@link EventHandler} to
  * all generated nodes during the parsing process.</li>
  * </ul>
- * * @author boessu
  * 
+ * @author boessu
  * @version 1.0
  */
 public class SVGParser {

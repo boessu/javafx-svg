@@ -3,9 +3,9 @@ package ch.braincell.javafx.svg.filter;
 import java.util.HashMap;
 import java.util.Map;
 
-import ch.braincell.javafx.svg.elem.attr.SVGDouble;
-import ch.braincell.javafx.svg.elem.attr.SVGLength;
-import ch.braincell.javafx.svg.elem.attr.SVGString;
+import ch.braincell.javafx.svg.attribute.SVGDouble;
+import ch.braincell.javafx.svg.attribute.SVGLength;
+import ch.braincell.javafx.svg.attribute.SVGString;
 import javafx.scene.effect.Blend;
 import javafx.scene.effect.BlendMode;
 import javafx.scene.effect.Bloom;
@@ -24,6 +24,9 @@ import javafx.scene.effect.SepiaTone;
  * filter primitives. It manages the state of the current filter being built,
  * handles the coordination between different primitives, and resolves input
  * dependencies using the "in" and "result" attributes.
+ * 
+ * @author boessu
+ * @since 1.0
  */
 class SVGFilterBuilder {
 	private final String id;

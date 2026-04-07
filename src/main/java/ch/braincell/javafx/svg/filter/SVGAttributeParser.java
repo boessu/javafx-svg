@@ -6,6 +6,9 @@ import javafx.scene.effect.BlendMode;
  * A utility class responsible for parsing SVG filter attributes and mapping
  * them to JavaFX-compatible values and enumerations. This class handles the
  * conversion of blend modes, composite operators, and color matrix values.
+ * 
+ * @author boessu
+ * @since 1.0
  */
 class SVGAttributeParser {
 

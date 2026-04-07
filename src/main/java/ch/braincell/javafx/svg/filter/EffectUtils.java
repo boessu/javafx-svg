@@ -17,6 +17,9 @@ import javafx.scene.effect.SepiaTone;
 /**
  * Utility class for handling JavaFX Effects, specifically for deep cloning 
  * effect chains to avoid shared state between different Nodes.
+ * 
+ * @author boessu
+ * @since 1.0
  */
 class EffectUtils {
 

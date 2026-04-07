@@ -8,6 +8,9 @@ import javafx.scene.effect.Effect;
  * instances. Each implementation of this interface handles a specific SVG
  * element (e.g., &lt;feGaussianBlur&gt;) by parsing its attributes and
  * configuring the corresponding JavaFX Effect object.
+ * 
+ * @author boessu
+ * @since 1.0
  */
 interface PrimitiveMapper {
 

@@ -3,7 +3,7 @@ package ch.braincell.javafx.svg.define;
 import java.util.HashMap;
 import java.util.Map;
 
-import ch.braincell.javafx.svg.elem.SVGNode;
+import ch.braincell.javafx.svg.element.SVGNode;
 import ch.braincell.javafx.svg.loader.MouseEventHandler;
 import javafx.scene.Group;
 import javafx.scene.Node;

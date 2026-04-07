@@ -8,9 +8,9 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import ch.braincell.javafx.svg.elem.attr.SVGColor;
-import ch.braincell.javafx.svg.elem.attr.SVGLength;
-import ch.braincell.javafx.svg.elem.attr.SVGTransform;
+import ch.braincell.javafx.svg.attribute.SVGColor;
+import ch.braincell.javafx.svg.attribute.SVGLength;
+import ch.braincell.javafx.svg.attribute.SVGTransform;
 import javafx.geometry.Point2D;
 import javafx.scene.transform.Transform;
 
@@ -20,8 +20,7 @@ public abstract class SVGGradient {
 	private final Map<String, String> gradientAttributes;
 	private final List<String> currentStops;
 	private boolean proportional;
-	private static Map<String, List<String>> gradientStops = new HashMap<>(); // TODO: there should be a better solution
-																				// than this
+	private static Map<String, List<String>> gradientStops = new HashMap<>();
 
 	public SVGGradient(String qName, Map<String, String> attributes) {
 		Id = attributes.get("id");

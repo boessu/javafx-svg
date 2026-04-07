@@ -14,7 +14,9 @@ import javafx.scene.layout.VBox;
 /**
  * A zoomable ScrollPane implementation for graphics.
  * Works across Windows, macOS, and Linux (X11/Wayland).
- * * @author boessu
+ * 
+ * @author boessu
+ * @since 1.0
  */
 public class ZoomableScrollPane extends ScrollPane {
     private double scaleValue = 1.0;

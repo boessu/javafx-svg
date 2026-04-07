@@ -3,7 +3,7 @@ package ch.braincell.javafx.svg.filter;
 import java.util.HashMap;
 import java.util.Map;
 
-import ch.braincell.javafx.svg.elem.attr.SVGString;
+import ch.braincell.javafx.svg.attribute.SVGString;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Bounds;
@@ -21,6 +21,9 @@ import javafx.scene.effect.Lighting;
  * Manages the lifecycle of SVG filter parsing and provides mapped JavaFX
  * Effects. This class acts as a registry for parsed filters and ensures that
  * effects are correctly adapted to the target JavaFX Nodes.
+ * 
+ * @author boessu
+ * @since 1.0
  */
 public class EffectHandler {
 	/** Stores completed Effect prototypes mapped by their SVG 'id'. */
