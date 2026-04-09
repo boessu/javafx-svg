@@ -44,13 +44,12 @@ public class SVGParser {
 	 * Parses an SVG String and creates a Node tree internally, which can be
 	 * accessed with {@link SVGLoader#getRoot()}
 	 * 
-	 * @param svg     the SVG string to parse.
+	 * @param svg the SVG string to parse.
 	 */
 	public void parse(String svg) {
 		loader.parseSVG(svg, new MouseEventHandler(null, null, null));
 	}
 
-	
 	/**
 	 * Parses an SVG String and creates a Node tree internally, which can be
 	 * accessed with {@link SVGLoader#getRoot()}
@@ -128,6 +127,26 @@ public class SVGParser {
 		return climb(node, n -> !n.getProperties().isEmpty());
 	}
 
+	/**
+	 * Traverses the node hierarchy upwards starting from the given node to find the
+	 * first parent (or the node itself) that satisfies the specified predicate
+	 * test.
+	 * 
+	 * <p>
+	 * This method performs a top-down traversal of the node tree, examining each
+	 * node in the hierarchy until it finds one that matches the provided condition
+	 * or reaches the root node. If the starting node itself satisfies the
+	 * predicate, it will be returned immediately.
+	 * </p>
+	 *
+	 * @param node The starting node from which to begin the upward traversal
+	 * @param test A predicate function that determines whether a node satisfies the
+	 *             search criteria
+	 * @return The first node in the hierarchy (starting from the given node and
+	 *         going up to parents) that satisfies the predicate, or the root node
+	 *         if no matching node is found in the hierarchy
+	 * @throws NullPointerException if either {@code node} or {@code test} is null
+	 */
 	private static Node climb(Node node, Predicate<Node> test) {
 		if (test.test(node) || node.getParent() == null)
 			return node;

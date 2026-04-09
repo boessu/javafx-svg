@@ -4,12 +4,48 @@ import java.util.Map;
 
 import javafx.geometry.Point2D;
 
+/**
+ * Implementation class for SVG radial gradients. This class handles the
+ * specific parsing and conversion of radial gradient definitions from SVG
+ * format to CSS compatible gradient strings that can be used with JavaFX.
+ * 
+ * Radial gradients transition colors from a center point outward in a circular
+ * pattern. This implementation supports:
+ * <ul>
+ * <li>Specifying center coordinates with cx, cy attributes</li>
+ * <li>Defining the gradient radius with r attribute</li>
+ * <li>Setting focal points with fx, fy attributes</li>
+ * <li>Handling coordinate transformations through gradientTransform</li>
+ * <li>Converting SVG coordinate systems to JavaFX compatible formats</li>
+ * </ul>
+ * 
+ * The resulting CSS gradient string follows the format:
+ * {@code radial-gradient(center x y, radius r, color1 offset1, color2 offset2, ...)}
+ * 
+ * @author boessu
+ * @since 1.0
+ */
 public class SVGRadialGradient extends SVGGradient {
 
+	/**
+	 * Constructs an SVGRadialGradient instance with the specified attributes.
+	 * 
+	 * @param attributes A map of attribute key-value pairs for the radial gradient
+	 *                   element
+	 */
 	public SVGRadialGradient(Map<String, String> attributes) {
 		super("radialGradient", attributes);
 	}
 
+	/**
+	 * Generates the CSS gradient start syntax for a radial gradient. This method
+	 * parses the center coordinates, focal points, and radius to create the
+	 * appropriate CSS radial-gradient declaration.
+	 * 
+	 * @param attributes   The gradient attributes
+	 * @param proportional Whether coordinates should be treated as proportional
+	 * @return A StringBuilder containing the initial radial gradient syntax
+	 */
 	@Override
 	public StringBuilder startGradient(Map<String, String> attributes, boolean proportional) {
 		String cx = attributes.get("cx");

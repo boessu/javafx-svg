@@ -38,24 +38,101 @@ import ch.braincell.javafx.svg.paint.SVGGradient;
 import javafx.scene.Group;
 import javafx.scene.Node;
 
+/**
+ * A SAX-based parser for converting SVG (Scalable Vector Graphics) content into
+ * JavaFX Node hierarchies. This class implements the SAX Handler interface to
+ * process XML elements and attributes, creating corresponding JavaFX nodes that
+ * can be rendered in a JavaFX application.
+ * 
+ * The parser handles:
+ * <ul>
+ * <li>Basic SVG shapes (circle, rectangle, line, polygon, polyline, path)</li>
+ * <li>SVG text elements</li>
+ * <li>Grouping elements ({@code <g>} tags)</li>
+ * <li>Image elements</li>
+ * <li>Style inheritance and attribute processing</li>
+ * <li>Mouse event handling for interactive SVG elements</li>
+ * <li>SVG definitions ({@code <defs>} sections) and use references
+ * ({@code <use>} tags)</li>
+ * <li>Clipping paths and filter effects</li>
+ * </ul>
+ * 
+ * The parser follows SVG specifications for rendering and styling, including:
+ * <ul>
+ * <li>Style inheritance from parent elements</li>
+ * <li>Attribute processing with proper precedence rules</li>
+ * <li>Transformations and coordinate system handling</li>
+ * <li>Gradient and pattern support</li>
+ * </ul>
+ * 
+ * @author boessu
+ * @since 1.0
+ */
 public class SVGLoader extends DefaultHandler {
+	/**
+	 * The SAX parser used for parsing the SVG XML content.
+	 */
 	private final SAXParser parser;
 
+	/**
+	 * The root Group node of the resulting JavaFX scene graph.
+	 */
 	private final Group root = new Group();
+
+	/**
+	 * The currently active Group in the hierarchy during parsing.
+	 */
 	private Group activeGroup;
+
+	/**
+	 * A buffer for accumulating character data within elements.
+	 */
 	private StringBuffer buffer = null;
 
+	/**
+	 * A map of SVG element names to their corresponding SVGNode factory instances.
+	 */
 	private final Map<String, SVGNode<?>> nodeFactories = new HashMap<>();
+
+	/**
+	 * A stack for managing Node objects during parsing, particularly for text
+	 * content handling.
+	 */
 	private final Deque<Node> nodeStack = new ArrayDeque<>();
 
+	/**
+	 * Mouse event handlers that will be applied to the resulting JavaFX nodes.
+	 */
 	private MouseEventHandler mouseEvents = null;
 
+	/**
+	 * Handler for processing SVG definitions ({@code <defs>} sections) and use
+	 * references ({@code <use>} tags).
+	 */
 	private final DefineHandler defineHandler;
+
+	/**
+	 * Stack for managing SVG style inheritance during parsing.
+	 */
 	private final SVGStyleStack styleStack = new SVGStyleStack();
+
+	/**
+	 * Handler for processing SVG filter effects.
+	 */
 	private final EffectHandler effectHandler = new EffectHandler();
+
+	/**
+	 * Handler for managing paint servers (gradients, patterns) defined in the SVG.
+	 */
 	private static final PaintServerHandler paintServerHandler = new PaintServerHandler();
-	
-	
+
+	/**
+	 * Constructs a new SVGLoader instance with all required element factories and
+	 * handlers initialized. This constructor sets up the SAX parser configuration
+	 * and initializes the factory map with all supported SVG elements.
+	 * 
+	 * @throws RuntimeException if there are issues configuring the SAX parser
+	 */
 	public SVGLoader() {
 		SAXParserFactory factory = SAXParserFactory.newInstance();
 		factory.setValidating(false);
@@ -84,6 +161,10 @@ public class SVGLoader extends DefaultHandler {
 		initialize();
 	}
 
+	/**
+	 * Initializes the parser state by clearing all temporary data structures and
+	 * resetting the root group to its initial state.
+	 */
 	private void initialize() {
 		root.getChildren().clear();
 		activeGroup = root;
@@ -121,6 +202,13 @@ public class SVGLoader extends DefaultHandler {
 		return root;
 	}
 
+	/**
+	 * Handles the start of the document. This method is called at the beginning of
+	 * the XML parsing process to initialize the parser state and clear any previous
+	 * data.
+	 * 
+	 * @throws SAXException if there are issues during initialization
+	 */
 	@Override
 	public void startDocument() throws SAXException {
 		initialize();
@@ -129,6 +217,26 @@ public class SVGLoader extends DefaultHandler {
 	///////////////////////////////////////////////////////////////////////////
 	// begin element processing
 	///////////////////////////////////////////////////////////////////////////
+
+	/**
+	 * Handles the start of an SVG element. This method processes different types of
+	 * SVG elements:
+	 * <ul>
+	 * <li>Container elements ({@code <g>}, {@code <defs>}) - create new groups and
+	 * manage hierarchy</li>
+	 * <li>SVG shapes (circle, rect, line, etc.) - create corresponding JavaFX
+	 * nodes</li>
+	 * <li>Text elements - handle text content</li>
+	 * <li>Special handling for {@code <use>} elements - resolve definitions and
+	 * apply transformations</li>
+	 * </ul>
+	 * 
+	 * @param uri       The namespace URI of the element
+	 * @param localName The local name of the element
+	 * @param qName     The qualified name of the element (including prefix)
+	 * @param attr      The attributes of the element
+	 * @throws SAXException if there are issues processing the element
+	 */
 	@Override
 	public void startElement(String uri, String localName, String qName, Attributes attr) throws SAXException {
 		//////////////////////////////////////////////////////////////////////
@@ -139,7 +247,7 @@ public class SVGLoader extends DefaultHandler {
 		//////////////////////////////////////////////////////////////////////
 		// initialize effects (filters)
 		if (effectHandler.start(qName, attributes))
-	        return;
+			return;
 
 		//////////////////////////////////////////////////////////////////////
 		// initialize paint servers
@@ -207,6 +315,16 @@ public class SVGLoader extends DefaultHandler {
 	///////////////////////////////////////////////////////////////////////////
 	// handle characters in elements
 	///////////////////////////////////////////////////////////////////////////
+
+	/**
+	 * Handles character data within SVG elements. This method accumulates text
+	 * content for elements that support it (like text nodes).
+	 * 
+	 * @param ch     The character array containing the text
+	 * @param start  The starting position of the text
+	 * @param length The number of characters to process
+	 * @throws SAXException if there are issues processing the character data
+	 */
 	@Override
 	public void characters(char[] ch, int start, int length) throws SAXException {
 		String part = String.copyValueOf(ch, start, length);
@@ -224,14 +342,24 @@ public class SVGLoader extends DefaultHandler {
 	///////////////////////////////////////////////////////////////////////////
 	// end element processing
 	///////////////////////////////////////////////////////////////////////////
+
+	/**
+	 * Handles the end of an SVG element. This method processes the completion of
+	 * elements and applies accumulated text content.
+	 * 
+	 * @param uri       The namespace URI of the element
+	 * @param localName The local name of the element
+	 * @param qName     The qualified name of the element (including prefix)
+	 * @throws SAXException if there are issues processing the end of the element
+	 */
 	@Override
 	public void endElement(String uri, String localName, String qName) throws SAXException {
 
 		//////////////////////////////////////////////////////////////////////
 		// create effects
 		if (effectHandler.end(qName))
-	        return;
-		
+			return;
+
 		//////////////////////////////////////////////////////////////////////
 		// create paint servers
 		if (paintServerHandler.end(qName))
@@ -292,7 +420,16 @@ public class SVGLoader extends DefaultHandler {
 	}
 
 	/**
-	 * handle the end of the document. cleanup all temporary buffers.
+	 * Handles the end of the document. This method performs cleanup operations at
+	 * the end of parsing including:
+	 * <ul>
+	 * <li>Clearing SVG gradients</li>
+	 * <li>Resetting the define handler</li>
+	 * <li>Clearing style stack</li>
+	 * <li>Clearing paint server handlers</li>
+	 * </ul>
+	 * 
+	 * @throws SAXException if there are issues during cleanup
 	 */
 	@Override
 	public void endDocument() throws SAXException {

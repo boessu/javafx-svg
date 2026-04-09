@@ -10,28 +10,95 @@ import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Shape;
 
+/**
+ * Handles the parsing and management of SVG definitions within {@code <defs>}
+ * sections and processes {@code <use>} references to replicate defined elements
+ * in the JavaFX scene graph.
+ * 
+ * This class maintains a registry of SVG element definitions and provides
+ * functionality for:
+ * <ul>
+ * <li>Building the internal representation of SVG elements within
+ * {@code <defs>}</li>
+ * <li>Resolving {@code <use>} references to instantiate defined elements</li>
+ * <li>Applying transformations and attributes from {@code <use>} tags</li>
+ * <li>Handling clipping paths and other special element types</li>
+ * </ul>
+ * 
+ * The DefineHandler works with a batch of SVGNode renderers that map SVG
+ * element names to their corresponding JavaFX node creation logic.
+ * 
+ * @author boessu
+ * @since 1.0
+ */
 public class DefineHandler {
+	/**
+	 * The currently active container element during parsing, used for building the
+	 * hierarchy.
+	 */
 	private Define activeContainer = null;
+
+	/**
+	 * The currently active leaf element during parsing, used for text content
+	 * handling.
+	 */
 	private Define activeLeaf = null;
+
+	/**
+	 * A map of all defined SVG elements, indexed by their ID attribute.
+	 */
 	private final Map<String, Define> defines;
+
+	/**
+	 * Flag indicating whether we are currently processing definitions (inside a
+	 * {@code <defs>} block).
+	 */
 	private boolean building = false;
+
+	/**
+	 * A map of SVGNode renderers that handle the conversion of specific SVG element
+	 * types to JavaFX nodes.
+	 */
 	private final Map<String, SVGNode<?>> batchNodes;
-	
+
+	/**
+	 * Constructs a new DefineHandler with the specified batch of SVG node
+	 * renderers.
+	 * 
+	 * @param batchNodes A map of SVG element names to their corresponding SVGNode
+	 *                   renderers
+	 */
 	public DefineHandler(Map<String, SVGNode<?>> batchNodes) {
 		this.batchNodes = batchNodes;
 		defines = new HashMap<>();
 	}
-	
+
+	/**
+	 * Clears all stored definitions and resets the parsing state. This should be
+	 * called when starting a fresh SVG parsing session.
+	 */
 	public void clear() {
 		activeContainer = null;
 		activeLeaf = null;
 		defines.clear();
 	}
 
+	/**
+	 * Starts the definition building process, indicating that we are now inside a
+	 * {@code <defs>} block. All subsequent elements will be stored as definitions
+	 * until {@link #endDefine()} is called.
+	 */
 	public void startDefine() {
-		building  = true;
+		building = true;
 	}
-	
+
+	/**
+	 * Processes the start of an SVG element definition. This method stores the
+	 * definition and manages the active container/leaf state for hierarchy
+	 * building.
+	 * 
+	 * @param define The parsed Define instance representing the SVG element
+	 */
 	public void start(Define define) {
 		if (define.getId() != null)
 			defines.put(define.getId(), define);
@@ -47,31 +114,70 @@ public class DefineHandler {
 		}
 	}
 
+	/**
+	 * Processes the end of an SVG element, typically handling text content for leaf
+	 * elements. For container elements, this moves the active container back to its
+	 * parent.
+	 * 
+	 * @param text The text content associated with this element (may be null)
+	 */
 	public void end(String text) {
-	    if (activeLeaf != null) {
-	        if (text != null) activeLeaf.setText(text);
-	        activeLeaf = null;
-	    } else if (activeContainer != null) {
-	        // go back to parent if the container ends
-	        activeContainer = activeContainer.getParent();
-	    }
-	}	
-	public void endDefine() {
-		building  = false;
+		if (activeLeaf != null) {
+			if (text != null)
+				activeLeaf.setText(text);
+			activeLeaf = null;
+		} else if (activeContainer != null) {
+			// go back to parent if the container ends
+			activeContainer = activeContainer.getParent();
+		}
 	}
 
+	/**
+	 * Ends the definition building process, indicating that we are no longer inside
+	 * a {@code <defs>} block.
+	 */
+	public void endDefine() {
+		building = false;
+	}
+
+	/**
+	 * Checks whether we are currently inside a {@code <defs>} block and building
+	 * definitions.
+	 * 
+	 * @return true if we are currently processing definitions, false otherwise
+	 */
 	public boolean inDefs() {
 		return building;
 	}
-	
+
+	/**
+	 * Retrieves a stored definition by its ID.
+	 * 
+	 * @param id The ID of the definition to retrieve
+	 * @return The Define instance with the specified ID, or null if not found
+	 */
 	public Define get(String id) {
 		return defines.get(id);
 	}
-	
+
+	/**
+	 * Prints all stored definitions for debugging purposes. This method outputs the
+	 * entire definition map to standard output.
+	 */
 	public void debug() {
 		System.out.println(defines);
 	}
 
+	/**
+	 * Applies a clip path attribute from an element's attributes to a JavaFX node.
+	 * This handles the {@code clip-path} attribute by looking up the referenced
+	 * definition and applying it as a clipping mask to the target node.
+	 * 
+	 * @param node        The JavaFX Node to which the clip will be applied
+	 * @param attributes  The SVG element attributes that may contain the clip-path
+	 *                    reference
+	 * @param mouseEvents Mouse event handlers for the node (used during inflation)
+	 */
 	public void applyClipAttribute(Node node, Map<String, String> attributes, MouseEventHandler mouseEvents) {
 		String clipValue = attributes.get("clip-path");
 		if (clipValue != null && clipValue.startsWith("url(#")) {
@@ -83,17 +189,24 @@ public class DefineHandler {
 			}
 		}
 	}
-	
+
 	/**
-	 * Replicates a defined SVG element (from a {@code <defs>} block) into the
-	 * active JavaFX scene graph.
-	 * <p>
-	 * This method resolves the {@code href} or {@code xlink:href} attribute,
-	 * retrieves the {@link Define} template, and inflates it into a new
-	 * {@link Node} tree. It also applies specific {@code <use>} transformations
-	 * such as {@code x}, {@code y}, and {@code transform} attributes.
-	 * </p>
-	 * * @param attributes The attribute map of the {@code <use>} tag.
+	 * Resolves a {@code <use>} reference by replicating a defined SVG element into
+	 * the active JavaFX scene graph. This method:
+	 * <ol>
+	 * <li>Identifies the referenced definition using the href or xlink:href
+	 * attribute</li>
+	 * <li>Inflates the template into a new Node hierarchy</li>
+	 * <li>Applies transformations specified in the {@code <use>} element</li>
+	 * <li>Handles positioning (x, y) and style attributes from the {@code <use>}
+	 * element</li>
+	 * </ol>
+	 * 
+	 * @param attributes  The attribute map of the {@code <use>} tag containing
+	 *                    reference and transformation info
+	 * @param mouseEvents Mouse event handlers for the replicated elements
+	 * @return A fully constructed JavaFX Node representing the replicated element,
+	 *         or null if resolution fails
 	 */
 	public Node resolveUse(Map<String, String> attributes, MouseEventHandler mouseEvents) {
 		String referenceId = attributes.getOrDefault("href", attributes.get("xlink:href"));
@@ -139,17 +252,20 @@ public class DefineHandler {
 
 	/**
 	 * Recursively transforms a {@link Define} template into a JavaFX {@link Node}
-	 * hierarchy.
-	 * <p>
-	 * This is the engine for the {@code <use>} tag. It identifies the correct
-	 * {@link SVGNode} renderer for the element type, initializes the Node, and
-	 * recursively processes children if the element is a container (like
-	 * {@code <g>}).
-	 * </p>
-	 * * @param def The definition template to inflate.
+	 * hierarchy. This is the core engine for the {@code <use>} tag functionality,
+	 * handling:
+	 * <ul>
+	 * <li>Special handling for {@code <use>} elements (recursive resolution)</li>
+	 * <li>Special handling for {@code <clipPath>} elements</li>
+	 * <li>Standard element rendering using the batch node renderers</li>
+	 * <li>Container element processing with recursive child handling</li>
+	 * <li>Text content application</li>
+	 * </ul>
 	 * 
+	 * @param def         The definition template to inflate
+	 * @param mouseEvents Mouse event handlers for the elements being inflated
 	 * @return A fully constructed JavaFX Node branch, or {@code null} if the
-	 *         element type is unsupported.
+	 *         element type is unsupported
 	 */
 	private Node inflateDefine(Define def, MouseEventHandler mouseEvents) {
 		if (def == null)
