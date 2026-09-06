@@ -1,6 +1,7 @@
 package ch.braincell.javafx.svg.attribute;
 
 import java.util.function.Function;
+import java.util.logging.Logger;
 
 /**
  * SVG double attribute handler that converts SVG numeric string values to Double values.
@@ -17,6 +18,11 @@ import java.util.function.Function;
  * @since 1.0
  */
 public class SVGDouble extends SVGNumber<Double> {
+
+    /**
+     * Logger for this class.
+     */
+    private static final Logger LOGGER = Logger.getLogger(SVGDouble.class.getName());
 
     /**
      * Constructs a new SVGDouble handler with the specified attribute name.
@@ -38,7 +44,14 @@ public class SVGDouble extends SVGNumber<Double> {
      * @return The parsed Double value, or null if the input is null or empty
      */
 	public static final Function<String, Double> toDouble = doubleString -> {
-		return doubleString != null ? Double.parseDouble(doubleString) : null;
+		if (doubleString == null || doubleString.isBlank()) {
+			return null;
+		}
+		try {
+			return Double.parseDouble(doubleString.trim());
+		} catch (NumberFormatException e) {
+			LOGGER.warning("Invalid double value: " + doubleString);
+			return null;
+		}
 	};
-
 }

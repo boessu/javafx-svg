@@ -65,21 +65,4 @@ public class SVGLine extends SVGShape<Line> {
 	public Class<Line> getType() {
 		return Line.class;
 	}
-
-	/**
-	 * Creates a deep copy of an existing {@link Line} node.
-	 * 
-	 * @param original The original {@link Line} to be cloned
-	 * @return A new {@link Line} instance with the same start and end coordinates
-	 *         as the original
-	 */
-	@Override
-	protected Line cloneShape(Line original) {
-		Line clone = new Line();
-		clone.setStartX(original.getStartX());
-		clone.setStartY(original.getStartY());
-		clone.setEndX(original.getEndX());
-		clone.setEndY(original.getEndY());
-		return clone;
-	}
 }

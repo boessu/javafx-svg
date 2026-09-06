@@ -79,17 +79,4 @@ public class SVG_Path extends SVGShape<SVGPath> {
 	public Class<SVGPath> getType() {
 		return SVGPath.class;
 	}
-
-	/**
-	 * Creates a deep copy of an existing {@link SVGPath} node.
-	 * 
-	 * @param original The original {@link SVGPath} to be cloned
-	 * @return A new {@link SVGPath} instance with the same content as the original
-	 */
-	@Override
-	protected SVGPath cloneShape(SVGPath original) {
-		SVGPath clone = new SVGPath();
-		clone.setContent(original.getContent());
-		return clone;
-	}
 }

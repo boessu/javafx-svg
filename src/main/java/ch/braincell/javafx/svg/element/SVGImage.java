@@ -1,6 +1,8 @@
 package ch.braincell.javafx.svg.element;
 
+import java.util.Locale;
 import java.util.Map;
+import java.util.logging.Logger;
 
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -26,6 +28,10 @@ import javafx.scene.image.ImageView;
  * @since 1.0
  */
 public class SVGImage extends SVGNode<ImageView> {
+	/**
+	 * Logger for this class.
+	 */
+	private static final Logger LOGGER = Logger.getLogger(SVGImage.class.getName());
 
 	/**
 	 * Default constructor for creating an SVG image element converter. Initializes
@@ -51,13 +57,46 @@ public class SVGImage extends SVGNode<ImageView> {
 	 */
 	@Override
 	protected ImageView create(Map<String, String> attributes) {
-		Image image = new Image(xhref.get(attributes));
-		ImageView imageView = new ImageView(image);
+		ImageView imageView = new ImageView();
+		String imageUrl = xhref.get(attributes);
+		
+		// Validate URL - only allow safe protocols (http, https, data)
+		if (imageUrl != null && !imageUrl.isBlank()) {
+			if (isValidImageUrl(imageUrl)) {
+				try {
+					Image image = new Image(imageUrl); // async loading
+					imageView.setImage(image);
+				} catch (IllegalArgumentException | NullPointerException e) {
+					LOGGER.warning("Failed to load image: " + imageUrl + " - " + e.getMessage());
+				}
+			} else {
+				LOGGER.warning("Rejected image URL (not http/https/data): " + imageUrl);
+			}
+		}
+		
 		x.set(imageView.xProperty(), attributes);
 		y.set(imageView.yProperty(), attributes);
 		width.set(imageView.fitWidthProperty(), attributes);
 		height.set(imageView.fitHeightProperty(), attributes);
+		// JavaFX only offers the "meet" behaviour; alignment and "slice" are not expressible.
+		imageView.setPreserveRatio(!attributes.getOrDefault("preserveAspectRatio", "xMidYMid meet")
+				.trim().startsWith("none"));
 		return imageView;
+	}
+	
+	/**
+	 * Validates image URLs to prevent loading from unsafe locations.
+	 * Only allows http://, https://, and data: URIs.
+	 * 
+	 * @param url The URL to validate
+	 * @return true if the URL is safe to load, false otherwise
+	 */
+	private static boolean isValidImageUrl(String url) {
+		if (url == null) return false;
+		String lowerUrl = url.toLowerCase(Locale.ROOT);
+		return lowerUrl.startsWith("http://") || 
+		       lowerUrl.startsWith("https://") || 
+		       lowerUrl.startsWith("data:");
 	}
 
 	/**
@@ -68,22 +107,5 @@ public class SVGImage extends SVGNode<ImageView> {
 	@Override
 	public Class<ImageView> getType() {
 		return ImageView.class;
-	}
-
-	/**
-	 * Creates a deep copy of an existing {@link ImageView} node.
-	 * 
-	 * @param original The original {@link ImageView} to be cloned
-	 * @return A new {@link ImageView} instance with the same image and positioning
-	 *         as the original
-	 */
-	@Override
-	protected ImageView cloneNodeOriginal(ImageView original) {
-		ImageView clone = new ImageView(original.getImage());
-		clone.setX(original.getX());
-		clone.setY(original.getY());
-		clone.setFitWidth(original.getFitWidth());
-		clone.setFitHeight(original.getFitHeight());
-		return clone;
 	}
 }

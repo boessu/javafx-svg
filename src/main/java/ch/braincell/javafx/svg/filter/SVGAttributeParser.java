@@ -1,5 +1,7 @@
 package ch.braincell.javafx.svg.filter;
 
+import java.util.Locale;
+
 import javafx.scene.effect.BlendMode;
 
 /**
@@ -22,7 +24,7 @@ class SVGAttributeParser {
 		if (mode == null)
 			return BlendMode.SRC_OVER; // SVG Default
 
-		return switch (mode.toLowerCase()) {
+		return switch (mode.toLowerCase(Locale.ROOT)) {
 		case "multiply" -> BlendMode.MULTIPLY;
 		case "screen" -> BlendMode.SCREEN;
 		case "overlay" -> BlendMode.OVERLAY;

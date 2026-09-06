@@ -1,7 +1,9 @@
 package ch.braincell.javafx.svg.filter;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.logging.Logger;
 
 import ch.braincell.javafx.svg.attribute.SVGDouble;
 import ch.braincell.javafx.svg.attribute.SVGLength;
@@ -29,6 +31,11 @@ import javafx.scene.effect.SepiaTone;
  * @since 1.0
  */
 class SVGFilterBuilder {
+	/**
+	 * Logger for this class.
+	 */
+	private static final Logger LOGGER = Logger.getLogger(SVGFilterBuilder.class.getName());
+
 	private final String id;
 	private Effect lastEffect = null;
 	private final Map<String, Effect> namedResults = new HashMap<>();
@@ -91,11 +98,11 @@ class SVGFilterBuilder {
 
 		MAPPERS.put("feColorMatrix", (attr, last, named) -> {
 			ColorAdjust ca = new ColorAdjust();
-			String type = SVGFilterBuilder.type.get(attr, "matrix").toLowerCase();
+			String type = SVGFilterBuilder.type.get(attr, "matrix").toLowerCase(Locale.ROOT);
 			switch (type) {
 			case "saturate" -> ca.setSaturation(values.get(attr, 1.0) - 1.0);
 			case "huerotate" -> ca.setHue(values.get(attr, 0.0) / 180.0);
-			default -> System.err.println("feColorMatrix type '" + type + "' not supported via ColorAdjust.");
+			default -> LOGGER.warning("feColorMatrix type '" + type + "' not supported via ColorAdjust.");
 			}
 			return ca;
 		});

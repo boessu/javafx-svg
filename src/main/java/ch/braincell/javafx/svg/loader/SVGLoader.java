@@ -3,9 +3,12 @@ package ch.braincell.javafx.svg.loader;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -30,13 +33,17 @@ import ch.braincell.javafx.svg.element.SVGNode;
 import ch.braincell.javafx.svg.element.SVGPolygon;
 import ch.braincell.javafx.svg.element.SVGPolyline;
 import ch.braincell.javafx.svg.element.SVGRectangle;
+import ch.braincell.javafx.svg.element.SVGsvg;
 import ch.braincell.javafx.svg.element.SVGText;
+import ch.braincell.javafx.svg.element.SVGTspan;
 import ch.braincell.javafx.svg.element.SVG_Path;
 import ch.braincell.javafx.svg.filter.EffectHandler;
 import ch.braincell.javafx.svg.paint.PaintServerHandler;
 import ch.braincell.javafx.svg.paint.SVGGradient;
 import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.shape.Shape;
+import javafx.scene.text.Text;
 
 /**
  * A SAX-based parser for converting SVG (Scalable Vector Graphics) content into
@@ -69,6 +76,18 @@ import javafx.scene.Node;
  * @since 1.0
  */
 public class SVGLoader extends DefaultHandler {
+	/**
+	 * Logger for this class.
+	 */
+	private static final Logger LOGGER = Logger.getLogger(SVGLoader.class.getName());
+
+	/**
+	 * Thread-local storage for the current loader instance during parsing.
+	 * This allows the static getPaintServer() method to access the current loader's
+	 * paint server registry without breaking the public API.
+	 */
+	private static final ThreadLocal<SVGLoader> currentLoader = new ThreadLocal<>();
+
 	/**
 	 * The SAX parser used for parsing the SVG XML content.
 	 */
@@ -117,14 +136,61 @@ public class SVGLoader extends DefaultHandler {
 	private final SVGStyleStack styleStack = new SVGStyleStack();
 
 	/**
+	 * The rules collected from the {@code <style>} elements of the document.
+	 */
+	private final SVGStyleSheet styleSheet = new SVGStyleSheet();
+
+	/**
+	 * Collects and positions the runs of the {@code <text>} element being parsed.
+	 */
+	private final SVGTextBuilder textBuilder = new SVGTextBuilder();
+
+	/**
+	 * Builds the runs of a {@code <text>} element, both {@code <tspan>} children and
+	 * the anonymous runs between them.
+	 */
+	private final SVGTspan tspanFactory = new SVGTspan();
+
+	/**
 	 * Handler for processing SVG filter effects.
 	 */
 	private final EffectHandler effectHandler = new EffectHandler();
 
 	/**
 	 * Handler for managing paint servers (gradients, patterns) defined in the SVG.
+	 * Made instance-scoped (non-static) to ensure each parser instance has its own
+	 * isolated gradient registry and avoids cross-document contamination.
 	 */
-	private static final PaintServerHandler paintServerHandler = new PaintServerHandler();
+	private final PaintServerHandler paintServerHandler = new PaintServerHandler();
+
+	/**
+	 * Work that can only be carried out once the whole document has been read,
+	 * because it depends on paint servers that may be defined after the elements
+	 * referencing them.
+	 */
+	private final List<Runnable> deferredPaintResolutions = new ArrayList<>();
+
+	/**
+	 * Marker placement, deferred for the same reason: a shape may reference a
+	 * {@code <marker>} that the document only defines further down.
+	 */
+	private final List<Runnable> deferredMarkerResolutions = new ArrayList<>();
+
+	/**
+	 * The attributes of the leaf elements currently open, so that the marker
+	 * properties are still available when the element ends.
+	 */
+	private final Deque<Map<String, String>> leafAttributes = new ArrayDeque<>();
+
+	/**
+	 * The attributes of the container elements currently open. A filter is sized
+	 * against the bounding box of what it applies to, so it can only be attached
+	 * once the container has all of its children.
+	 */
+	private final Deque<Map<String, String>> groupAttributes = new ArrayDeque<>();
+
+	/** Resolves the {@code marker-*} properties of a shape. */
+	private final MarkerHandler markerHandler;
 
 	/**
 	 * Constructs a new SVGLoader instance with all required element factories and
@@ -138,14 +204,23 @@ public class SVGLoader extends DefaultHandler {
 		factory.setValidating(false);
 		factory.setNamespaceAware(true);
 		try {
+			// XXE (XML External Entity) Protection - Comprehensive hardening
+			factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+			factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+			factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+			factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+			factory.setXIncludeAware(false);
+
+			// Features set on the factory propagate to parsers it creates; disallow-doctype-decl
+			// alone blocks every DTD/entity attack path, so no per-reader configuration is needed.
 			parser = factory.newSAXParser();
-			// Prevent external DTD loading
-			parser.getXMLReader().setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
 		} catch (ParserConfigurationException | SAXException e) {
-			throw new RuntimeException(e);
+			LOGGER.severe("Failed to configure secure XML parser: " + e.getMessage());
+			throw new RuntimeException("Failed to configure secure XML parser: " + e.getMessage(), e);
 		}
 
-		Stream.of(new SVGGroup(), //
+		Stream.of(new SVGsvg(), //
+				new SVGGroup(), //
 				new SVGCircle(), //
 				new SVGEllipse(), //
 				new SVGImage(), //
@@ -157,6 +232,7 @@ public class SVGLoader extends DefaultHandler {
 				new SVGText()).forEach(node -> nodeFactories.put(node.getQName(), node));
 
 		defineHandler = new DefineHandler(nodeFactories);
+		markerHandler = new MarkerHandler(defineHandler);
 
 		initialize();
 	}
@@ -171,7 +247,13 @@ public class SVGLoader extends DefaultHandler {
 		paintServerHandler.clear();
 		defineHandler.clear();
 		styleStack.clear();
+		styleSheet.clear();
+		textBuilder.clear();
 		effectHandler.clear();
+		deferredPaintResolutions.clear(); // a previous parse may have aborted before endDocument
+		deferredMarkerResolutions.clear();
+		leafAttributes.clear();
+		groupAttributes.clear();
 	}
 
 	/**
@@ -211,6 +293,7 @@ public class SVGLoader extends DefaultHandler {
 	 */
 	@Override
 	public void startDocument() throws SAXException {
+		currentLoader.set(this);
 		initialize();
 	}
 
@@ -255,10 +338,26 @@ public class SVGLoader extends DefaultHandler {
 			return;
 
 		//////////////////////////////////////////////////////////////////////
+		// collect style sheets before the define handler can claim them
+		if (qName.equals("style")) {
+			buffer = null;
+			return;
+		}
+
+		//////////////////////////////////////////////////////////////////////
 		// manage defines
 		if (defineHandler.inDefs()) {
+			if (qName.equals("tspan")) {
+				// A definition stores one string per element, so a tspan cannot become a run
+				// of its own here. Skipping it keeps its characters with the enclosing <text>
+				// instead of letting it hijack the active leaf and lose them.
+				return;
+			}
 			boolean isContainer = qName.equals("g") || qName.equals("symbol") || qName.equals("svg")
-					|| qName.equals("clipPath");
+					|| qName.equals("clipPath") || qName.equals("marker");
+			// Definitions keep their raw attributes until they are inflated, so the rules
+			// have to be baked in here rather than at inflate time.
+			styleSheet.apply(qName, attributes);
 			defineHandler.start(new Define(qName, attributes, isContainer));
 			return;
 		}
@@ -266,11 +365,23 @@ public class SVGLoader extends DefaultHandler {
 		//////////////////////////////////////////////////////////////////////
 		// handle all other tags outside defines and paint servers
 		switch (qName) {
-		case "style" -> {
-			// no/op
-		}
 		case "defs" -> defineHandler.startDefine();
+		case "tspan" -> {
+			if (textBuilder.inText()) {
+				// Whatever stands before this tspan is a run of its own.
+				flushAnonymousRun();
+				styleSheet.apply(qName, attributes);
+				styleStack.mergeAttributes(attributes);
+				Text run = tspanFactory.begin(attributes, mouseEvents);
+				// Pushed so that a nested tspan inherits from this one.
+				styleStack.pushAttributes(attributes);
+				textBuilder.addRun(run, attributes, attributes);
+				activeGroup.getChildren().add(run);
+				nodeStack.push(run);
+			}
+		}
 		case "use" -> {
+			styleSheet.apply(qName, attributes);
 			styleStack.mergeAttributes(attributes);
 			Node node = defineHandler.resolveUse(attributes, mouseEvents);
 			if (node != null) {
@@ -283,7 +394,7 @@ public class SVGLoader extends DefaultHandler {
 		case "animate", "set", "animateTransform", "mpath", "title", "desc" -> {
 			// ignored / not supported SVG Leafs.
 		}
-		case "svg", "symbol", "marker", "pattern", "mask" -> {
+		case "symbol", "marker", "pattern", "mask" -> {
 			// ignored / not supported containers
 		}
 
@@ -292,11 +403,22 @@ public class SVGLoader extends DefaultHandler {
 		default -> {
 			SVGNode<?> svgNode = nodeFactories.get(qName);
 			if (svgNode != null) {
+				styleSheet.apply(qName, attributes);
 				if (svgNode.getType() == Group.class) {
+					boolean outermostSvg = qName.equals("svg") && activeGroup == root;
+					if (outermostSvg) {
+						// SVG 1.1: x and y have no effect on the outermost svg element.
+						attributes.remove("x");
+						attributes.remove("y");
+					}
 					styleStack.pushAttributes(attributes);
 					Group beforeGroup = activeGroup;
 					activeGroup = (Group) svgNode.begin(attributes, mouseEvents);
 					beforeGroup.getChildren().add(activeGroup);
+					groupAttributes.push(attributes);
+					if (qName.equals("text")) {
+						textBuilder.beginText(attributes);
+					}
 				} else {
 					styleStack.mergeAttributes(attributes);
 					Node node = svgNode.begin(attributes, mouseEvents);
@@ -306,6 +428,7 @@ public class SVGLoader extends DefaultHandler {
 					}
 					defineHandler.applyClipAttribute(node, attributes, mouseEvents);
 					nodeStack.push(node);
+					leafAttributes.push(attributes);
 				}
 			}
 		}
@@ -328,7 +451,11 @@ public class SVGLoader extends DefaultHandler {
 	@Override
 	public void characters(char[] ch, int start, int length) throws SAXException {
 		String part = String.copyValueOf(ch, start, length);
-		if (part.isBlank()) {
+		if (textBuilder.inText()) {
+			// Inside <text> the whitespace between two runs is significant, so it is
+			// collapsed rather than dropped. SVGTextBuilder trims the outer edges.
+			part = part.replaceAll("\\s+", " ");
+		} else if (part.isBlank()) {
 			// SAX provides blank strings too. This must be removed.
 			part = "";
 		}
@@ -337,6 +464,72 @@ public class SVGLoader extends DefaultHandler {
 		} else {
 			buffer.append(part);
 		}
+	}
+
+	/**
+	 * Turns the character data collected so far into a text run of its own. This is
+	 * what keeps the content around a {@code <tspan>} alive, e.g. the two literals
+	 * in {@code <text>a<tspan>b</tspan>c</text>}.
+	 * <p>
+	 * The run has no attributes of its own, so it inherits everything from the
+	 * enclosing element and always continues where the previous run ended.
+	 * </p>
+	 */
+	private void flushAnonymousRun() {
+		if (buffer == null)
+			return;
+		String content = buffer.toString();
+		buffer = null;
+		if (content.isEmpty())
+			return;
+		Map<String, String> attributes = new HashMap<>();
+		styleStack.mergeAttributes(attributes);
+		Text run = tspanFactory.begin(attributes, mouseEvents);
+		run.setText(content);
+		textBuilder.addRun(run, Map.of(), attributes);
+		activeGroup.getChildren().add(run);
+	}
+
+	/**
+	 * Applies the {@code filter} and {@code clip-path} of a container element. Leaf
+	 * elements are decorated as they open, but a container has to wait until its
+	 * children are in place, because both properties are measured against the
+	 * bounding box of the content they act on.
+	 *
+	 * @param group      the container that has just been completed
+	 * @param attributes the attributes of that container
+	 */
+	private void decorateGroup(Group group, Map<String, String> attributes) {
+		String filterAttr = attributes.get("filter");
+		if (filterAttr != null) {
+			group.setEffect(effectHandler.getEffect(filterAttr, group));
+		}
+		if (group.getClip() == null) {
+			defineHandler.applyClipAttribute(group, attributes, mouseEvents);
+		} else if (attributes.get("clip-path") != null) {
+			// A nested <svg> already clips to its viewport, and a JavaFX node has room
+			// for one clip only. The viewport wins, because dropping it would let the
+			// content escape the frame the document draws it in.
+			LOGGER.warning("clip-path on a viewport element is ignored: " + attributes.get("clip-path"));
+		}
+	}
+
+	/**
+	 * Reserves the place a shape's markers will occupy and fills it once the whole
+	 * document is known. The holder is added right after the shape, so the markers
+	 * stay directly above the outline they decorate even though they are built
+	 * later.
+	 *
+	 * @param node       the shape that has just been added
+	 * @param attributes the attributes of that shape
+	 */
+	private void placeMarkers(Node node, Map<String, String> attributes) {
+		if (!(node instanceof Shape shape) || !MarkerHandler.referencesMarkers(attributes))
+			return;
+		Group holder = new Group();
+		activeGroup.getChildren().add(holder);
+		deferredMarkerResolutions
+				.add(() -> holder.getChildren().addAll(markerHandler.build(shape, attributes, mouseEvents)));
 	}
 
 	///////////////////////////////////////////////////////////////////////////
@@ -366,8 +559,19 @@ public class SVGLoader extends DefaultHandler {
 			return;
 
 		//////////////////////////////////////////////////////////////////////
+		// collect style sheets before the define handler can claim them
+		if (qName.equals("style")) {
+			styleSheet.parse(buffer == null ? null : buffer.toString());
+			buffer = null;
+			return;
+		}
+
+		//////////////////////////////////////////////////////////////////////
 		// manage defines
 		if (defineHandler.inDefs()) {
+			if (qName.equals("tspan")) {
+				return;
+			}
 			if (qName.equals("defs")) {
 				defineHandler.endDefine();
 			} else {
@@ -378,20 +582,13 @@ public class SVGLoader extends DefaultHandler {
 		}
 
 		switch (qName) {
-		case "style" -> {
-			// Ignored / not supported yet. TODO: maybe there is some sort of style in
-			// JavaFX?
-			if (!buffer.isEmpty()) {
-				buffer = null;
-			}
-		}
 		case "animate", "set", "animateTransform", "mpath", "title", "desc" -> {
 			// ignored / not supported SVG Leafs.
-			if (!buffer.isEmpty()) {
+			if (buffer != null && !buffer.isEmpty()) {
 				buffer = null;
 			}
 		}
-		case "svg", "symbol", "marker", "pattern", "mask", "filter" -> {
+		case "symbol", "marker", "pattern", "mask", "filter" -> {
 			// ignored / not supported containers
 			if (buffer != null && !buffer.isEmpty()) {
 				buffer = null;
@@ -400,19 +597,42 @@ public class SVGLoader extends DefaultHandler {
 		case "use" -> {
 			// No action here. (Animations not supported)
 		}
+		case "tspan" -> {
+			if (textBuilder.inText()) {
+				styleStack.popAttributes();
+				Node node = nodeStack.pop();
+				if (buffer != null) {
+					tspanFactory.end(node, buffer.toString());
+					buffer = null;
+				}
+				if (node instanceof Text run && (run.getText() == null || run.getText().isEmpty())) {
+					// A tspan that only wraps other tspans contributes no glyphs itself.
+					activeGroup.getChildren().remove(run);
+					textBuilder.removeRun(run);
+				}
+			}
+		}
 		default -> {
 			SVGNode<?> svgNode = nodeFactories.get(qName);
 			if (svgNode != null) {
 				if (svgNode.getType() == Group.class) {
+					if (qName.equals("text")) {
+						// Still inside the text scope, so the run inherits its styling.
+						flushAnonymousRun();
+						textBuilder.endText();
+					}
+					decorateGroup(activeGroup, groupAttributes.pop());
 					styleStack.popAttributes();
 					activeGroup = (Group) activeGroup.getParent();
 				} else {
 					Node node = nodeStack.pop();
+					Map<String, String> shapeAttributes = leafAttributes.pop();
 					if (buffer != null) {
 						svgNode.end(node, buffer.toString());
 						buffer = null;
 					}
 					activeGroup.getChildren().add(node);
+					placeMarkers(node, shapeAttributes);
 				}
 			}
 		}
@@ -433,11 +653,38 @@ public class SVGLoader extends DefaultHandler {
 	 */
 	@Override
 	public void endDocument() throws SAXException {
+		// Must run before the registries below are cleared, and before the
+		// thread-local is removed, because resolution reads the paint servers.
+		deferredPaintResolutions.forEach(Runnable::run);
+		deferredPaintResolutions.clear();
+
+		// Needs the definitions below, so it has to run before they are dropped.
+		deferredMarkerResolutions.forEach(Runnable::run);
+		deferredMarkerResolutions.clear();
+		leafAttributes.clear();
+		groupAttributes.clear();
+
 		SVGGradient.clear(); // clear the stored SVG Gradients.
 		defineHandler.clear();
 		styleStack.clear();
+		styleSheet.clear();
+		textBuilder.clear();
 		paintServerHandler.clear();
+		currentLoader.remove(); // Clear thread-local reference
 		super.endDocument();
+	}
+
+	/**
+	 * Registers work to be carried out at the end of the document, once every paint
+	 * server is known. Does nothing when called outside an active parse.
+	 * 
+	 * @param resolution The deferred work to run before the parse state is cleared.
+	 */
+	public static void deferPaintResolution(Runnable resolution) {
+		SVGLoader loader = currentLoader.get();
+		if (loader != null) {
+			loader.deferredPaintResolutions.add(resolution);
+		}
 	}
 
 	/**
@@ -449,6 +696,10 @@ public class SVGLoader extends DefaultHandler {
 	 * @return The CSS gradient string, or {@code null} if not found.
 	 */
 	public static String getPaintServer(String substring) {
-		return paintServerHandler.getPaintServer(substring);
+		SVGLoader loader = currentLoader.get();
+		if (loader == null) {
+			return null;
+		}
+		return loader.paintServerHandler.getPaintServer(substring);
 	}
 }

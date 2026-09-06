@@ -63,20 +63,4 @@ public class SVGCircle extends SVGShape<Circle> {
 	public Class<Circle> getType() {
 		return Circle.class;
 	}
-
-	/**
-	 * Creates a deep copy of an existing {@link Circle} node.
-	 * 
-	 * @param original The original {@link Circle} to be cloned
-	 * @return A new {@link Circle} instance with the same center coordinates and
-	 *         radius as the original
-	 */
-	@Override
-	protected Circle cloneShape(Circle original) {
-		Circle clone = new Circle();
-		clone.setCenterX(original.getCenterX());
-		clone.setCenterY(original.getCenterY());
-		clone.setRadius(original.getRadius());
-		return clone;
-	}
 }

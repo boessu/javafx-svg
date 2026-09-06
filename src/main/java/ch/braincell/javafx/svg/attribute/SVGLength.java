@@ -1,6 +1,8 @@
 package ch.braincell.javafx.svg.attribute;
 
+import java.util.Locale;
 import java.util.function.Function;
+import java.util.logging.Logger;
 
 /**
  * SVG length attribute handler that converts SVG length units to JavaFX-compatible pixel values.
@@ -24,6 +26,10 @@ import java.util.function.Function;
  * @since 1.0
  */
 public class SVGLength extends SVGNumber<Double> {
+    /**
+     * Logger for this class.
+     */
+    private static final Logger LOGGER = Logger.getLogger(SVGLength.class.getName());
 
     /**
      * Constructs a new SVGLength handler with the specified attribute name.
@@ -56,25 +62,44 @@ public class SVGLength extends SVGNumber<Double> {
      * @return The converted pixel value, or null if the input is null or empty
      */
     public static final Function<String, Double> toDouble = length -> {
-        Double result = null;
-        String unit = null;
-
-        if (length != null) {
-            if (Character.isDigit(length.charAt(length.length() - 1))) {
-                result = Double.parseDouble(length);
-            } else {
-                result = Double.parseDouble(length.substring(0, length.length() - 2));
-                unit = length.substring(length.length() - 2);
-                switch (unit) {
-                case "in" -> result = result * 96;
-                case "cm" -> result = result * 37.795;
-                case "mm" -> result = result * 3.7795;
-                case "pt" -> result = result * 1.3333;
-                case "pc" -> result = result * 16;
-                }
-            }
+        if (length == null || length.isBlank()) {
+            return null;
         }
-        return result;
+
+        String trimmed = length.trim();
+        int end = trimmed.length();
+        while (end > 0 && !Character.isDigit(trimmed.charAt(end - 1)) && trimmed.charAt(end - 1) != '.') {
+            end--;
+        }
+        String unit = trimmed.substring(end).toLowerCase(Locale.ROOT);
+
+        try {
+            double result = Double.parseDouble(trimmed.substring(0, end));
+            return switch (unit) {
+                case "in" -> result * 96;
+                case "cm" -> result * 37.795;
+                case "mm" -> result * 3.7795;
+                case "pt" -> result * 1.3333;
+                case "pc" -> result * 16;
+                // "", "px", "%" and font-relative units are used as they stand: a
+                // percentage needs a viewport this parser does not track.
+                default -> result;
+            };
+        } catch (NumberFormatException | StringIndexOutOfBoundsException e) {
+            LOGGER.warning("Invalid SVG length value: " + length);
+            return 0.0; // Safe default
+        }
     };
+
+    /**
+     * Reports whether a length is expressed as a percentage of its viewport, which
+     * this parser cannot resolve to an absolute value.
+     *
+     * @param length the raw attribute value, may be {@code null}
+     * @return {@code true} if the value ends with a percent sign
+     */
+    public static boolean isPercentage(String length) {
+        return length != null && length.trim().endsWith("%");
+    }
 }
 

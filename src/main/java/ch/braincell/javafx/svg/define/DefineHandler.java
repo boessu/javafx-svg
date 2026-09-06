@@ -267,6 +267,19 @@ public class DefineHandler {
 	 * @return A fully constructed JavaFX Node branch, or {@code null} if the
 	 *         element type is unsupported
 	 */
+	/**
+	 * Builds a fresh node tree from a definition. Every call returns an independent
+	 * copy, so one definition can be placed many times.
+	 *
+	 * @param def         The definition template to inflate
+	 * @param mouseEvents Mouse event handlers for the elements being inflated
+	 * @return A fully constructed JavaFX Node branch, or {@code null} if the element
+	 *         type is unsupported
+	 */
+	public Node inflate(Define def, MouseEventHandler mouseEvents) {
+		return inflateDefine(def, mouseEvents);
+	}
+
 	private Node inflateDefine(Define def, MouseEventHandler mouseEvents) {
 		if (def == null)
 			return null;
@@ -292,6 +305,18 @@ public class DefineHandler {
 			return clipGroup;
 		}
 
+		// A <marker> is never drawn where it stands; it is a template like <clipPath>.
+		if ("marker".equals(def.getElementName())) {
+			Group markerGroup = new Group();
+			for (Define childDef : def.getChilds()) {
+				Node childNode = inflateDefine(childDef, mouseEvents);
+				if (childNode != null) {
+					markerGroup.getChildren().add(childNode);
+				}
+			}
+			return markerGroup;
+		}
+
 		// Standard rendering (Groups or Shapes)
 		SVGNode<?> renderer = batchNodes.get(def.getElementName());
 
@@ -312,7 +337,7 @@ public class DefineHandler {
 
 		// Handle Text content
 		if (def.getText() != null && !def.getText().isBlank()) {
-			renderer.end(node, def.getText());
+			renderer.end(node, def.getText(), def.getAttributes());
 		}
 
 		return node;

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import ch.braincell.javafx.svg.attribute.SVGCSS;
+import ch.braincell.javafx.svg.attribute.SVGDouble;
 import ch.braincell.javafx.svg.attribute.SVGLength;
 import ch.braincell.javafx.svg.attribute.SVGString;
 import ch.braincell.javafx.svg.attribute.SVGStringList;
@@ -107,6 +108,13 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE> {
 	protected final static AttrFont font = new AttrFont();
 
 	/**
+	 * SVG attribute handler for the {@code opacity} attribute, which fades the
+	 * element as a whole. Unlike {@code fill-opacity} it is not inherited: a group
+	 * composites its finished content, it does not pass the value on.
+	 */
+	protected final static SVGDouble opacity = new SVGDouble("opacity");
+
+	/**
 	 * Constructs an SVG node converter with the specified qualified name.
 	 * 
 	 * @param qName The tag name of the SVG element (e.g., "circle", "rect", "text")
@@ -130,6 +138,8 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE> {
 		TYPE node = super.begin(attributes);
 		node.setId(id.get(attributes));
 		node.setStyle(style.get(attributes));
+		style.resolveWhenComplete(attributes, node::setStyle);
+		opacity.set(node.opacityProperty(), attributes);
 		node.getStyleClass().addAll(styleClass.get(attributes, List.of()));
 		node.getTransforms().addAll(transform.get(attributes));
 		buildDataStore(node, attributes);
@@ -174,22 +184,18 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE> {
 	}
 
 	/**
-	 * Creates a deep copy of an existing JavaFX Node. This method copies all
-	 * properties including ID, style, class, transforms, and data attributes, but
-	 * does not copy children (for container nodes like Group).
-	 * 
-	 * @param original The original JavaFX Node to be cloned
-	 * @return A new JavaFX Node instance with the same properties as the original
+	 * Processes the completed JavaFX node, with the attributes that produced it
+	 * still at hand. Elements that turn their character data into child nodes need
+	 * them to style those children.
+	 *
+	 * @param element    The JavaFX node that was created by the
+	 *                   {@link #create(Map)} method
+	 * @param text       The text content associated with this element (may be null
+	 *                   or empty)
+	 * @param attributes The attributes of the element
 	 */
-	public final TYPE cloneNode(Node original) {
-		@SuppressWarnings("unchecked")
-		TYPE clone = cloneNodeOriginal((TYPE) original);
-		clone.setId(original.getId());
-		clone.setStyle(original.getStyle());
-		clone.getStyleClass().addAll(original.getStyleClass());
-		clone.getTransforms().addAll(original.getTransforms());
-
-		return clone;
+	public void end(Node element, String text, Map<String, String> attributes) {
+		end(element, text);
 	}
 
 	/**
@@ -205,15 +211,4 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE> {
 				node.getProperties().put(k, v);
 		});
 	}
-
-	/**
-	 * Abstract method that must be implemented to create a deep copy of a specific
-	 * JavaFX Node type. This is called by the {@link #cloneNode(Node)} method to
-	 * handle node-specific cloning logic.
-	 * 
-	 * @param original The original JavaFX Node to be cloned
-	 * @return A new JavaFX Node instance with the same properties as the original
-	 *         (excluding children for container nodes)
-	 */
-	protected abstract TYPE cloneNodeOriginal(TYPE original);
 }

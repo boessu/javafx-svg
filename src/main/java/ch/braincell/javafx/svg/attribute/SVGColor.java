@@ -1,6 +1,7 @@
 package ch.braincell.javafx.svg.attribute;
 
 import java.util.function.BiFunction;
+import java.util.logging.Logger;
 
 import javafx.scene.paint.Color;
 
@@ -24,6 +25,10 @@ import javafx.scene.paint.Color;
  * @since 1.0
  */
 public class SVGColor extends SVGBiFunctionAttribute<String> {
+    /**
+     * Logger for this class.
+     */
+    private static final Logger LOGGER = Logger.getLogger(SVGColor.class.getName());
 
     /**
      * Constructs a new SVGColor handler with the specified attribute name.
@@ -74,11 +79,20 @@ public class SVGColor extends SVGBiFunctionAttribute<String> {
             if (cs.startsWith("rgb(")) {
                 try {
                     String[] parts = cs.substring(4, cs.length() - 1).split(",");
-                    int r = Integer.parseInt(parts[0].trim());
-                    int g = Integer.parseInt(parts[1].trim());
-                    int b = Integer.parseInt(parts[2].trim());
-                    color = Color.rgb(r, g, b);
-                } catch (Exception ex) {
+                    if (parts.length >= 3) {
+                        int r = Integer.parseInt(parts[0].trim());
+                        int g = Integer.parseInt(parts[1].trim());
+                        int b = Integer.parseInt(parts[2].trim());
+                        // Validate bounds
+                        r = Math.max(0, Math.min(255, r));
+                        g = Math.max(0, Math.min(255, g));
+                        b = Math.max(0, Math.min(255, b));
+                        color = Color.rgb(r, g, b);
+                    } else {
+                        color = Color.BLACK;
+                    }
+                } catch (NumberFormatException | IndexOutOfBoundsException ex) {
+                    LOGGER.warning("Invalid rgb color format: " + cs);
                     color = Color.BLACK;
                 }
             } else {

@@ -5,6 +5,7 @@ module ch.braincell.javafx.svg {
     
     // SAX XML parser
     requires transitive java.xml;
+    requires java.logging;
 	requires javafx.base;
 	requires java.naming;
     

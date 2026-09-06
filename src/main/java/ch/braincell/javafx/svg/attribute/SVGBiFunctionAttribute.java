@@ -101,6 +101,6 @@ public abstract class SVGBiFunctionAttribute<TYPE> {
      */
     public boolean isNone(Map<String, String> attributes) {
         String value = attributes.get(attribute);
-        return value != null && value.toLowerCase().equals("none");
+        return value != null && "none".equalsIgnoreCase(value);
     }
 }

@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -101,6 +102,10 @@ import javafx.scene.transform.Translate;
  * @since 1.0
  */
 public class SVGTransform extends SVGFunctionAttribute<Collection<Transform>> {
+    /**
+     * Logger for this class.
+     */
+    private static final Logger LOGGER = Logger.getLogger(SVGTransform.class.getName());
 
     /** Predefined instance for handling the "transform" attribute */
 	public static final SVGTransform transform = new SVGTransform("transform");
@@ -146,7 +151,8 @@ public class SVGTransform extends SVGFunctionAttribute<Collection<Transform>> {
 
         while (matcher.find()) {
             String command = matcher.group(1).toLowerCase(Locale.ROOT);
-            String[] values = matcher.group(2).split("[,\\s]+");
+            String parameters = matcher.group(2).trim();
+            String[] values = parameters.isEmpty() ? new String[0] : parameters.split("[,\\s]+");
 
             try {
                 switch (command) {
@@ -190,11 +196,11 @@ public class SVGTransform extends SVGFunctionAttribute<Collection<Transform>> {
                         }
                     }
                     default -> {
-                        System.err.println("Unknown Transform-Command: " + command);
+                        LOGGER.warning("Unknown Transform-Command: " + command);
                     }
                 }
             } catch (NumberFormatException | IndexOutOfBoundsException ex) {
-                System.err.println("Error in parsing at '" + command + "': " + Arrays.toString(values));
+                LOGGER.warning("Invalid " + command + " transform parameters: " + Arrays.toString(values) + " - " + ex.getMessage());
             }
         }
 
