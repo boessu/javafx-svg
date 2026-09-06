@@ -69,7 +69,7 @@ The library is organized into specialized packages for a clean separation of con
 | ```ch.braincell.javafx.svg.define``` | Handles <defs> and reusable SVG assets               |
 
 ## ⚙️ Requirements
-- Java: 21 or higher 
+- Java: 25 or higher
 - JavaFX: 21 or higher 
 
 ## 📄 License
