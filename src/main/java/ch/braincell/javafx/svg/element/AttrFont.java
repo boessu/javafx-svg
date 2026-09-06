@@ -3,6 +3,7 @@ package ch.braincell.javafx.svg.element;
 import java.util.Map;
 
 import ch.braincell.javafx.svg.attribute.SVGDouble;
+import ch.braincell.javafx.svg.attribute.SVGLength;
 import ch.braincell.javafx.svg.attribute.SVGObject;
 import ch.braincell.javafx.svg.attribute.SVGString;
 import javafx.scene.text.Font;
@@ -22,7 +23,7 @@ public class AttrFont extends SVGElement<Font> {
 			fw -> FontWeight.findByName(fw));
 	protected final static SVGObject<FontPosture> fontStyle = new SVGObject<>("font-style",
 			fs -> FontPosture.findByName(fs));
-	protected final static SVGDouble fontSize = new SVGDouble("font-size");
+	protected final static SVGLength fontSize = new SVGLength("font-size");
 
 	protected AttrFont() {
 		super("fontattributes");

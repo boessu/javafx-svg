@@ -1,6 +1,7 @@
 package ch.braincell.javafx.svg.element;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import ch.braincell.javafx.svg.attribute.SVGDouble;
@@ -73,14 +74,14 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	 * specifies the shape to be used at the end of open subpaths.
 	 */
 	protected final static SVGObject<StrokeLineCap> strokeLineCap = new SVGObject<>("stroke-linecap",
-			t -> StrokeLineCap.valueOf(t.toUpperCase()));
+			t -> StrokeLineCap.valueOf(t.toUpperCase(Locale.ROOT)));
 
 	/**
 	 * SVG attribute handler for the {@code stroke-linejoin} attribute which
 	 * specifies how corners are rendered in stroked shapes.
 	 */
 	protected final static SVGObject<StrokeLineJoin> strokeLineJoin = new SVGObject<>("stroke-linejoin",
-			t -> StrokeLineJoin.valueOf(t.toUpperCase()));
+			t -> StrokeLineJoin.valueOf(t.toUpperCase(Locale.ROOT)));
 
 	/**
 	 * SVG attribute handler for the {@code cx} attribute which defines the
@@ -145,7 +146,13 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	 * SVG attribute handler for the {@code fill-opacity} attribute which specifies
 	 * the opacity of the fill.
 	 */
-	protected final static SVGDouble opacity = new SVGDouble("fill-opacity");
+	protected final static SVGDouble fillOpacity = new SVGDouble("fill-opacity");
+
+	/**
+	 * SVG attribute handler for the {@code stroke-opacity} attribute which specifies
+	 * the opacity of the stroke.
+	 */
+	protected final static SVGDouble strokeOpacity = new SVGDouble("stroke-opacity");
 
 	/**
 	 * SVG attribute handler for the {@code points} attribute which defines a list
@@ -179,13 +186,17 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 		Paint fillPaint = fill.get(attributes);
 		Paint strokePaint = stroke.get(attributes);
 
-		if (fillPaint == null && strokePaint == null && !fill.isNone(attributes)) {
+		if (fillPaint == null && !fill.isNone(attributes)) {
 			fillPaint = Color.BLACK;
 		}
-		shape.setFill(fillPaint);
-		shape.setStroke(strokePaint);
+		shape.setFill(withOpacity(fillPaint, fillOpacity.get(attributes)));
+		shape.setStroke(withOpacity(strokePaint, strokeOpacity.get(attributes)));
 
-		opacity.set(shape.opacityProperty(), attributes);
+		// A <defs> block may legally follow the shapes that reference it.
+		fill.resolveWhenComplete(attributes, paint -> shape.setFill(withOpacity(paint, fillOpacity.get(attributes))));
+		stroke.resolveWhenComplete(attributes,
+				paint -> shape.setStroke(withOpacity(paint, strokeOpacity.get(attributes))));
+
 		shape.setStrokeLineCap(strokeLineCap.get(attributes, StrokeLineCap.BUTT));
 		shape.setStrokeLineJoin(strokeLineJoin.get(attributes));
 		strokeMiterLimit.set(shape.strokeMiterLimitProperty(), attributes);
@@ -196,33 +207,18 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	}
 
 	/**
-	 * Creates a deep copy of an existing JavaFX Shape node. This method copies all
-	 * shape-specific properties including fill, stroke, opacity, and line styling.
-	 * 
-	 * @param original The original JavaFX Shape to be cloned
-	 * @return A new JavaFX Shape instance with the same properties as the original
+	 * Scales the alpha of a paint by an SVG opacity property. SVG multiplies, so a
+	 * half-transparent colour at {@code fill-opacity="0.5"} ends up at a quarter.
+	 *
+	 * @param paint   the paint to fade, may be {@code null}
+	 * @param opacity the opacity property, or {@code null} when it is not set
+	 * @return the faded paint, or the original one for a gradient, whose stops would
+	 *         each have to be rewritten
 	 */
-	protected final SHAPE cloneNodeOriginal(SHAPE original) {
-		SHAPE clone = cloneShape(original);
-		clone.setFill(original.getFill());
-		clone.setOpacity(original.getOpacity());
-		clone.setStroke(original.getStroke());
-		clone.setStrokeLineCap(original.getStrokeLineCap());
-		clone.setStrokeLineJoin(original.getStrokeLineJoin());
-		clone.setStrokeMiterLimit(original.getStrokeMiterLimit());
-		clone.setStrokeWidth(original.getStrokeWidth());
-
-		return clone;
+	private static Paint withOpacity(Paint paint, Double opacity) {
+		if (opacity == null || !(paint instanceof Color color)) {
+			return paint;
+		}
+		return color.deriveColor(0, 1, 1, Math.clamp(opacity, 0.0, 1.0));
 	}
-
-	/**
-	 * Abstract method that must be implemented to create a deep copy of a specific
-	 * JavaFX Shape type. This is called by the {@link #cloneNodeOriginal(SHAPE)}
-	 * method to handle shape-specific cloning logic.
-	 * 
-	 * @param original The original JavaFX Shape to be cloned
-	 * @return A new JavaFX Shape instance with the same geometric properties as the
-	 *         original
-	 */
-	protected abstract SHAPE cloneShape(SHAPE original);
 }

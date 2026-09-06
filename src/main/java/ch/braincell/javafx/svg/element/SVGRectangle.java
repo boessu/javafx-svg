@@ -72,23 +72,4 @@ public class SVGRectangle extends SVGShape<Rectangle> {
 	public Class<Rectangle> getType() {
 		return Rectangle.class;
 	}
-
-	/**
-	 * Creates a deep copy of an existing {@link Rectangle} node.
-	 * 
-	 * @param original The original {@link Rectangle} to be cloned
-	 * @return A new {@link Rectangle} instance with the same position, size, and
-	 *         corner radii as the original
-	 */
-	@Override
-	protected Rectangle cloneShape(Rectangle original) {
-		Rectangle clone = new Rectangle();
-		clone.setX(original.getX());
-		clone.setY(original.getY());
-		clone.setWidth(original.getWidth());
-		clone.setHeight(original.getHeight());
-		clone.setArcWidth(original.getArcWidth());
-		clone.setArcHeight(original.getArcHeight());
-		return clone;
-	}
 }

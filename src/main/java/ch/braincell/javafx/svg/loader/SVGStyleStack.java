@@ -37,6 +37,7 @@ class SVGStyleStack {
 	 * behavior.
 	 */
 	private static final List<String> inheritableStyles = List.of(//
+			"color", // the target of the currentColor keyword
 			"fill", //
 			"fill-opacity", //
 			"fill-rule", //
@@ -54,6 +55,23 @@ class SVGStyleStack {
 			"dominant-baseline", //
 			"visibility");
 
+	private static final Map<String, String> initialValues = Map.ofEntries(//
+			Map.entry("color", "black"),
+			Map.entry("fill", "black"),
+			Map.entry("fill-opacity", "1"),
+			Map.entry("fill-rule", "nonzero"),
+			Map.entry("stroke", "none"),
+			Map.entry("stroke-opacity", "1"),
+			Map.entry("stroke-width", "1"),
+			Map.entry("stroke-linecap", "butt"),
+			Map.entry("stroke-linejoin", "miter"),
+			Map.entry("stroke-dasharray", "none"),
+			Map.entry("font-weight", "normal"),
+			Map.entry("font-style", "normal"),
+			Map.entry("text-anchor", "start"),
+			Map.entry("dominant-baseline", "auto"),
+			Map.entry("visibility", "visible"));
+
 	/**
 	 * Constructs a new SVGStyleStack with an initial empty style map. The initial
 	 * state contains only the default empty style map to start the inheritance
@@ -61,6 +79,7 @@ class SVGStyleStack {
 	 */
 	public SVGStyleStack() {
 		styleStack = new ArrayDeque<>();
+		styleStack.push(new HashMap<>()); // Initialize with empty map to prevent NPE on peek()
 	}
 
 	/**
@@ -81,7 +100,7 @@ class SVGStyleStack {
 		// Check attributes for inheritance
 		for (String key : inheritableStyles) {
 			if (elementAttrs.containsKey(key)) {
-				target.put(key, elementAttrs.get(key));
+				applyValue(target, key, elementAttrs.get(key));
 			}
 		}
 
@@ -93,12 +112,24 @@ class SVGStyleStack {
 				if (kv.length == 2) {
 					String k = kv[0].trim();
 					if (inheritableStyles.contains(k)) {
-						target.put(k, kv[1].trim());
+						applyValue(target, k, kv[1].trim());
 					}
 				}
 			}
 		}
 		styleStack.push(target);
+	}
+
+	private static void applyValue(Map<String, String> target, String key, String value) {
+		if ("initial".equalsIgnoreCase(value)) {
+			target.put(key, initialValues.get(key));
+		} else if ("unset".equalsIgnoreCase(value)) {
+			if (!target.containsKey(key)) {
+				target.put(key, initialValues.get(key));
+			}
+		} else if (!"inherit".equalsIgnoreCase(value)) {
+			target.put(key, value);
+		}
 	}
 
 	/**
@@ -112,7 +143,22 @@ class SVGStyleStack {
 	 */
 	public void mergeAttributes(Map<String, String> attributes) {
 		Map<String, String> source = new HashMap<>(styleStack.peek());
-		source.forEach(attributes::putIfAbsent);
+		source.forEach((key, value) -> {
+			String existing = attributes.get(key);
+			if (existing == null) {
+				attributes.put(key, value);
+			} else if ("initial".equalsIgnoreCase(existing)) {
+				attributes.put(key, initialValues.get(key));
+			} else if ("unset".equalsIgnoreCase(existing) || "inherit".equalsIgnoreCase(existing)) {
+				attributes.put(key, value);
+			}
+		});
+		for (Map.Entry<String, String> entry : initialValues.entrySet()) {
+			String existing = attributes.get(entry.getKey());
+			if ("initial".equalsIgnoreCase(existing) || "unset".equalsIgnoreCase(existing)) {
+				attributes.put(entry.getKey(), entry.getValue());
+			}
+		}
 	}
 
 	/**

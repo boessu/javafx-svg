@@ -62,16 +62,4 @@ public class SVGGroup extends SVGNode<Group> {
 	public Class<Group> getType() {
 		return Group.class;
 	}
-
-	/**
-	 * Creates a deep copy of an existing {@link Group} node.
-	 * 
-	 * @param original The original {@link Group} to be cloned
-	 * @return A new {@link Group} instance with the same properties as the original
-	 */
-	@Override
-	protected Group cloneNodeOriginal(Group original) {
-		Group clone = new Group();
-		return clone;
-	}
 }

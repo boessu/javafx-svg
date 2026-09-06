@@ -60,17 +60,4 @@ public class SVGPolygon extends SVGShape<Polygon> {
 	public Class<Polygon> getType() {
 		return Polygon.class;
 	}
-
-	/**
-	 * Creates a deep copy of an existing {@link Polygon} node.
-	 * 
-	 * @param original The original {@link Polygon} to be cloned
-	 * @return A new {@link Polygon} instance with the same vertices as the original
-	 */
-	@Override
-	protected Polygon cloneShape(Polygon original) {
-		Polygon clone = new Polygon();
-		clone.getPoints().addAll(original.getPoints());
-		return clone;
-	}
 }

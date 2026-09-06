@@ -62,18 +62,4 @@ public class SVGPolyline extends SVGShape<Polyline> {
 	public Class<Polyline> getType() {
 		return Polyline.class;
 	}
-
-	/**
-	 * Creates a deep copy of an existing {@link Polyline} node.
-	 * 
-	 * @param original The original {@link Polyline} to be cloned
-	 * @return A new {@link Polyline} instance with the same vertices as the
-	 *         original
-	 */
-	@Override
-	protected Polyline cloneShape(Polyline original) {
-		Polyline clone = new Polyline();
-		clone.getPoints().addAll(original.getPoints());
-		return clone;
-	}
 }

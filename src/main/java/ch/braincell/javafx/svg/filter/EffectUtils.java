@@ -1,5 +1,7 @@
 package ch.braincell.javafx.svg.filter;
 
+import java.util.logging.Logger;
+
 import javafx.scene.effect.Blend;
 import javafx.scene.effect.Bloom;
 import javafx.scene.effect.ColorAdjust;
@@ -22,6 +24,11 @@ import javafx.scene.effect.SepiaTone;
  * @since 1.0
  */
 class EffectUtils {
+
+    /**
+     * Logger for this class.
+     */
+    private static final Logger LOGGER = Logger.getLogger(EffectUtils.class.getName());
 
     /**
      * Creates a deep copy of the given effect.
@@ -120,7 +127,7 @@ class EffectUtils {
                 yield copy;
             }
             default -> {
-                System.err.println("Warning: Effect type " + original.getClass().getName() + " is not explicitly supported for cloning.");
+                LOGGER.warning("Effect type " + original.getClass().getName() + " is not explicitly supported for cloning.");
                 yield original; // Fallback to original if unknown, though not ideal
             }
         };

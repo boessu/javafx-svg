@@ -65,21 +65,4 @@ public class SVGEllipse extends SVGShape<Ellipse> {
 	public Class<Ellipse> getType() {
 		return Ellipse.class;
 	}
-
-	/**
-	 * Creates a deep copy of an existing {@link Ellipse} node.
-	 * 
-	 * @param original The original {@link Ellipse} to be cloned
-	 * @return A new {@link Ellipse} instance with the same center coordinates and
-	 *         radii as the original
-	 */
-	@Override
-	protected Ellipse cloneShape(Ellipse original) {
-		Ellipse clone = new Ellipse();
-		clone.setCenterX(original.getCenterX());
-		clone.setCenterY(original.getCenterY());
-		clone.setRadiusX(original.getRadiusX());
-		clone.setRadiusY(original.getRadiusY());
-		return clone;
-	}
 }

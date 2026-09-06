@@ -1,5 +1,6 @@
 package ch.braincell.javafx.svg.paint;
 
+import java.util.Locale;
 import java.util.Map;
 
 import javafx.geometry.Point2D;
@@ -68,7 +69,8 @@ public class SVGRadialGradient extends SVGGradient {
 		if (fx != null && fy != null && (!focus.equals(center))) {
 			double angle = Math.toDegrees(Math.atan2(focus.getY() - center.getY(), focus.getX() - center.getX()));
 			double dist = Math.hypot(focus.getX() - center.getX(), focus.getY() - center.getY());
-			currentCss.append(String.format("focus-angle %.1fdeg, focus-distance %.1f%%, ", angle, dist * 100));
+			currentCss.append(
+					String.format(Locale.ROOT, "focus-angle %.1fdeg, focus-distance %.1f%%, ", angle, dist * 100));
 		}
 
 		String radius = formatRadius(r, 0.5);

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Function;
+import java.util.logging.Logger;
 
 /**
  * SVG double list attribute handler that converts comma-separated string lists
@@ -30,6 +31,11 @@ import java.util.function.Function;
  * @since 1.0
  */
 public class SVGDoubleList extends SVGObject<Collection<Double>> {
+
+    /**
+     * Logger for this class.
+     */
+    private static final Logger LOGGER = Logger.getLogger(SVGDoubleList.class.getName());
 
 	/**
 	 * Constructs a new SVGDoubleList handler with the specified attribute name.
@@ -70,7 +76,12 @@ public class SVGDoubleList extends SVGObject<Collection<Double>> {
 			List<Double> doubles = new ArrayList<>();
 			String[] doubleArray = doubleList.split("[,\\s]+");
 			for (String doubleString : doubleArray) {
-				doubles.add(Double.parseDouble(doubleString));
+				try {
+					doubles.add(Double.parseDouble(doubleString.trim()));
+				} catch (NumberFormatException e) {
+					LOGGER.warning("Invalid double in list: " + doubleString);
+					// Continue with remaining values
+				}
 			}
 			return doubles;
 		}

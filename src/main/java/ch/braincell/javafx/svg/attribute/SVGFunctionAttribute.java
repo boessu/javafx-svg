@@ -45,6 +45,13 @@ abstract class SVGFunctionAttribute<TYPE> {
         this.attribute = qName;
         this.convert = convert;
     }
+
+    /**
+     * @return The name of the SVG attribute this handler processes
+     */
+    String attributeName() {
+        return attribute;
+    }
     
     /**
      * Retrieves the attribute value from the provided map.
@@ -96,6 +103,6 @@ abstract class SVGFunctionAttribute<TYPE> {
      */
     public boolean isNone(Map<String, String> attributes) {
         String value = attributes.get(attribute);
-        return value != null && value.toLowerCase().equals("none");
+        return value != null && "none".equalsIgnoreCase(value);
     }
 }

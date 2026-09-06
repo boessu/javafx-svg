@@ -4,12 +4,15 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import ch.braincell.javafx.svg.attribute.SVGColor;
 import ch.braincell.javafx.svg.attribute.SVGLength;
+import ch.braincell.javafx.svg.attribute.SVGPaint;
 import ch.braincell.javafx.svg.attribute.SVGTransform;
 import javafx.geometry.Point2D;
 import javafx.scene.transform.Transform;
@@ -37,12 +40,27 @@ import javafx.scene.transform.Transform;
  * @since 1.0
  */
 public abstract class SVGGradient {
+	/**
+	 * Logger for this class.
+	 */
+	private static final Logger LOGGER = Logger.getLogger(SVGGradient.class.getName());
+
+	/**
+	 * Thread-local storage for gradient stops to ensure each parsing context
+	 * has its own isolated gradient cache. This prevents gradient definitions
+	 * from one SVG document from leaking into another.
+	 */
+	private static final ThreadLocal<Map<String, List<String>>> gradientStopsLocal = 
+		ThreadLocal.withInitial(HashMap::new);
+
 	private StringBuilder Css;
 	private final String Id;
 	private final Map<String, String> gradientAttributes;
 	private final List<String> currentStops;
 	private boolean proportional;
-	private static Map<String, List<String>> gradientStops = new HashMap<>();
+
+	/** Offsets must not decrease, so every stop needs the previous one. */
+	private double lastStopOffset;
 
 	/**
 	 * Constructs an SVGGradient instance with the specified type and attributes.
@@ -87,8 +105,37 @@ public abstract class SVGGradient {
 		if (stopOpacity == null)
 			stopOpacity = stopAttributes.get("stop-opacity");
 
+		if (stopColor != null) {
+			stopColor = SVGPaint.resolveCurrentColor(stopColor, gradientAttributes.get("color"));
+		}
 		String color = SVGColor.toHexColor.apply(stopColor, stopOpacity);
-		currentStops.add(color + " " + offset);
+		currentStops.add(color + " " + formatStopOffset(offset));
+	}
+
+	/**
+	 * Converts a stop offset to the percentage JavaFX expects. SVG also allows a
+	 * bare number between 0 and 1, which JavaFX would read as an absolute position
+	 * and reject inside a proportional gradient. Offsets are clamped and forced to
+	 * be non-decreasing, as the SVG specification requires.
+	 *
+	 * @param offset the raw {@code offset} attribute, may be {@code null}
+	 * @return the offset as a percentage, for example {@code "50.0%"}
+	 */
+	private String formatStopOffset(String offset) {
+		double percent = lastStopOffset;
+		if (offset != null && !offset.isBlank()) {
+			String value = offset.trim();
+			try {
+				percent = value.endsWith("%")
+						? Double.parseDouble(value.substring(0, value.length() - 1).trim())
+						: Double.parseDouble(value) * 100.0;
+			} catch (NumberFormatException e) {
+				LOGGER.warning("Invalid gradient stop offset: " + offset);
+			}
+		}
+		percent = Math.max(lastStopOffset, Math.clamp(percent, 0.0, 100.0));
+		lastStopOffset = percent;
+		return String.format(Locale.ROOT, "%.1f%%", percent);
 	}
 
 	/**
@@ -100,6 +147,7 @@ public abstract class SVGGradient {
 	 */
 	public String end() {
 		String href = gradientAttributes != null ? gradientAttributes.get("xlink:href") : null;
+		Map<String, List<String>> gradientStops = gradientStopsLocal.get();
 
 		if (href != null && href.startsWith("#")) {
 			String refId = href.substring(1);
@@ -129,10 +177,12 @@ public abstract class SVGGradient {
 
 	/**
 	 * Clears all stored gradient stop information. This method should be called
-	 * when cleaning up or resetting the gradient system.
+	 * when cleaning up or resetting the gradient system. Clears the thread-local
+	 * gradient stops cache for the current parsing context.
 	 */
 	public static void clear() {
-		gradientStops.clear();
+		gradientStopsLocal.get().clear();
+		gradientStopsLocal.remove(); // Also remove the thread-local reference
 	}
 
 	/**
@@ -195,8 +245,9 @@ public abstract class SVGGradient {
 			if (value.endsWith("%")) {
 				return Double.parseDouble(value.replace("%", "")) / 100.0;
 			} else {
-				double px = SVGLength.toDouble.apply(value);
-				return proportional ? px / 100.0 : px;
+				// In objectBoundingBox units a bare number is already a fraction, so "1"
+				// means the full extent rather than one percent of it.
+				return SVGLength.toDouble.apply(value);
 			}
 		} catch (NumberFormatException e) {
 			return 0.5;
@@ -210,7 +261,8 @@ public abstract class SVGGradient {
 	 * @return The formatted string representation
 	 */
 	protected String formatCoord(double value) {
-		return proportional ? String.format("%.1f%%", value * 100) : String.format("%.1fpx", value);
+		return proportional ? String.format(Locale.ROOT, "%.1f%%", value * 100)
+				: String.format(Locale.ROOT, "%.1fpx", value);
 	}
 
 	/**
@@ -223,8 +275,8 @@ public abstract class SVGGradient {
 	 */
 	protected String formatRadius(String r, double defaultValuePercent) {
 		if (r == null || r.isEmpty())
-			return proportional ? String.format("%.1f%%", defaultValuePercent * 100)
-					: String.format("%.1fpx", 100 * defaultValuePercent);
+			return proportional ? String.format(Locale.ROOT, "%.1f%%", defaultValuePercent * 100)
+					: String.format(Locale.ROOT, "%.1fpx", 100 * defaultValuePercent);
 
 		r = r.trim();
 		if (r.endsWith("%") || r.endsWith("px"))
@@ -232,7 +284,7 @@ public abstract class SVGGradient {
 
 		try {
 			double val = Double.parseDouble(r);
-			return proportional ? String.format("%.1f%%", val) : String.format("%.1fpx", val);
+			return proportional ? String.format(Locale.ROOT, "%.1f%%", val) : String.format(Locale.ROOT, "%.1fpx", val);
 		} catch (NumberFormatException e) {
 			return proportional ? "100%" : "100px";
 		}
