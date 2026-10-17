@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- ********************************************** -->
+	<!-- **************** PROJECT INFO **************** -->
+	<!-- ********************************************** -->
+
+	<groupId>ch.braincell</groupId>
+	<artifactId>javafx.svg</artifactId>
+	<version>1.0.0</version>
+	<packaging>jar</packaging>
+
+	<name>JavaFX SVG renderer</name>
+	<description>An SVG renderer, at least for displaying PlantUML SVG's</description>
+	<url>https://github.com/boessu/javafx-svg</url>
+	<inceptionYear>2023</inceptionYear>
+
+	<licenses>
+		<license>
+			<name>Apache License V2.0</name>
+			<url>https://www.apache.org/licenses/LICENSE-2.0</url>
+		</license>
+	</licenses>
+
+	<!-- ********************************************** -->
+	<!-- *********** ORGANIZATION AND MEMBERS ********* -->
+	<!-- ********************************************** -->
+
+	<organization>
+		<name>Boessu</name>
+		<url>https://github.com/boessu</url>
+	</organization>
+
+	<developers>
+		<developer>
+			<id>boessu</id>
+			<name>Andreas Studer</name>
+			<url>https://github.com/boessu</url>
+			<roles>
+				<role>Developer</role>
+			</roles>
+			<timezone>+1</timezone>
+			<properties />
+		</developer>
+	</developers>
+
+	<!-- ********************************************** -->
+	<!-- ************ RESOURCES AND SERVICES ********** -->
+	<!-- ********************************************** -->
+
+	<scm>
+		<connection>scm:git:https://github.com/boessu/javafx-svg.git</connection>
+		<developerConnection>scm:git:https://github.com/boessu/javafx-svg.git</developerConnection>
+		<tag>head</tag>
+		<url>https://www.github.com/boessu/javafx-svg</url>
+	</scm>
+
+	<issueManagement>
+		<system>GitHub</system>
+		<url>https://www.github.com/boessu/javafx-svg/issues</url>
+	</issueManagement>
+
+	<ciManagement>
+		<system>Github</system>
+		<url>https://www.github.com/boessu/javafx-svg/actions</url>
+		<notifiers />
+	</ciManagement>
+
+	<distributionManagement>
+		<repository>
+			<id>github</id>
+			<name>GitHub OWNER Apache Maven Packages</name>
+			<url>https://maven.pkg.github.com/boessu/javafx-svg</url>
+		</repository>
+	</distributionManagement>
+
+	<!-- ********************************************** -->
+	<!-- **************** PROPERTIES ****************** -->
+	<!-- ********************************************** -->
+
+	<properties>
+		<!-- ============================================== -->
+		<!-- =============== MANIFEST DATA ================ -->
+		<!-- ============================================== -->
+		<manifest.name>javafx/svg</manifest.name>
+		<!-- ============================================== -->
+		<!-- =========== DEPENDENCIES VERSIONS ============ -->
+		<!-- ============================================== -->
+		<junit.jupiter.version>5.9.1</junit.jupiter.version>
+		<!-- ============================================== -->
+		<!-- ============ PLUGIN CONFIGURATION ============ -->
+		<!-- ============================================== -->
+		<!-- Configure release JDK -->
+		<maven.compiler.release>21</maven.compiler.release>
+		<maven.compiler.target>21</maven.compiler.target>
+		<maven.compiler.source>21</maven.compiler.source>
+		<java.version>21</java.version>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+	</properties>
+
+	<!-- ********************************************** -->
+	<!-- *************** DEPENDENCIES ***************** -->
+	<!-- ********************************************** -->
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<!-- JUnit BOM -->
+				<groupId>org.junit</groupId>
+				<artifactId>junit-bom</artifactId>
+				<version>${junit.jupiter.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
+	<dependencies>
+		<!-- ============================================== -->
+		<!-- ======= TEST ENVIRONMENT DEPENDENCIES ======== -->
+		<!-- ============================================== -->
+		<dependency>
+			<!-- JUnit Jupiter -->
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<!-- JUnit Platform Launcher for running tests -->
+			<groupId>org.junit.platform</groupId>
+			<artifactId>junit-platform-launcher</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.openjfx</groupId>
+			<artifactId>javafx-controls</artifactId>
+			<version>21.0.6</version>
+		</dependency>
+	</dependencies>
+
+	<!-- ********************************************** -->
+	<!-- ******************* BUILD ******************** -->
+	<!-- ********************************************** -->
+
+	<build>
+		<defaultGoal>clean package install</defaultGoal>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.5.4</version>
+				<configuration>
+					<!-- Tests share packages with main code, so they cannot run on the module path. -->
+					<useModulePath>false</useModulePath>
+					<!-- Explicitly include test classes -->
+					<includes>
+						<include>**/*Test.java</include>
+						<include>**/*Tests.java</include>
+					</includes>
+					<!-- Enable JUnit 5 Platform explicitly -->
+					<properties>
+						<configurationParameters>
+							junit.jupiter.execution.parallel.enabled=false
+						</configurationParameters>
+					</properties>
+				</configuration>
+			</plugin>
+			<plugin>
+				<artifactId>maven-jar-plugin</artifactId>
+				<version>3.2.0</version>
+				<configuration>
+					<archive>
+						<manifest>
+							<addClasspath>true</addClasspath>
+						</manifest>
+					</archive>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-source-plugin</artifactId>
+				<version>3.3.0</version>
+				<executions>
+					<execution>
+						<id>attach-sources</id>
+						<goals>
+							<goal>jar-no-fork</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-javadoc-plugin</artifactId>
+				<version>3.6.3</version>
+				<executions>
+					<execution>
+						<id>attach-javadocs</id>
+						<goals>
+							<goal>jar</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-gpg-plugin</artifactId>
+				<version>3.1.0</version>
+				<executions>
+					<execution>
+						<id>sign-artifacts</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>sign</goal>
+						</goals>
+						<configuration>
+							<gpgArguments>
+								<arg>--pinentry-mode</arg>
+								<arg>loopback</arg>
+							</gpgArguments>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+</project>
