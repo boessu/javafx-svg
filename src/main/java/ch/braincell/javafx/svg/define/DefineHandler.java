@@ -2,6 +2,7 @@ package ch.braincell.javafx.svg.define;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import ch.braincell.javafx.svg.element.SVGNode;
 import ch.braincell.javafx.svg.loader.MouseEventHandler;
@@ -9,6 +10,7 @@ import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Shape;
+import javafx.scene.transform.Translate;
 
 /**
  * Handles the parsing and management of SVG definitions within {@code <defs>}
@@ -32,6 +34,9 @@ import javafx.scene.shape.Shape;
  * @since 1.0
  */
 public class DefineHandler {
+	private static final Set<String> INHERITABLE_PRESENTATION_ATTRIBUTES = Set.of(//
+			"color", "fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width",
+			"stroke-linecap", "stroke-linejoin", "stroke-dasharray", "visibility");
 	/**
 	 * The currently active container element during parsing, used for building the
 	 * hierarchy.
@@ -219,22 +224,21 @@ public class DefineHandler {
 			return null;
 
 		// 1. Inflate the template (this handles nested <use> inside the def!)
-		Node replicatedNode = inflateDefine(def, mouseEvents);
+		Node replicatedNode = inflateDefine(def, mouseEvents, presentationAttributes(attributes), true);
 		if (replicatedNode == null)
 			return null;
+		String display = attributes.get("display");
+		if (display != null && display.trim().equalsIgnoreCase("none"))
+			replicatedNode.setVisible(false);
 
 		// 2. SVG Spec: x and y on <use> are an implicit TRANSLATE at the START of the
 		// chain
 		// Using Layout is fine, but if the node already has layout from the Def, we
 		// must ADD to it
-		if (attributes.containsKey("x")) {
-			double posX = SVGNode.x.get(attributes, 0.0);
-			replicatedNode.setLayoutX(replicatedNode.getLayoutX() + posX);
-		}
-		if (attributes.containsKey("y")) {
-			double posY = SVGNode.y.get(attributes, 0.0);
-			replicatedNode.setLayoutY(replicatedNode.getLayoutY() + posY);
-		}
+		double posX = SVGNode.x.get(attributes, 0.0);
+		double posY = SVGNode.y.get(attributes, 0.0);
+		if (posX != 0.0 || posY != 0.0)
+			replicatedNode.getTransforms().add(0, new Translate(posX, posY));
 
 		// 3. Apply the 'transform' attribute of the <use> tag itself
 		if (attributes.containsKey("transform"))
@@ -281,6 +285,15 @@ public class DefineHandler {
 	}
 
 	private Node inflateDefine(Define def, MouseEventHandler mouseEvents) {
+		return inflateDefine(def, mouseEvents, Map.of(), false);
+	}
+
+	private Node inflateDefine(Define def, MouseEventHandler mouseEvents, Map<String, String> inheritedAttributes) {
+		return inflateDefine(def, mouseEvents, inheritedAttributes, false);
+	}
+
+	private Node inflateDefine(Define def, MouseEventHandler mouseEvents, Map<String, String> inheritedAttributes,
+			boolean overrideRootAttributes) {
 		if (def == null)
 			return null;
 
@@ -289,11 +302,16 @@ public class DefineHandler {
 			return resolveUse(def.getAttributes(), mouseEvents);
 		}
 
+		Map<String, String> effectiveAttributes = new HashMap<>(inheritedAttributes);
+		effectiveAttributes.putAll(def.getAttributes());
+		if (overrideRootAttributes)
+			effectiveAttributes.putAll(inheritedAttributes);
+
 		// Handle <clipPath> as a container
 		if ("clipPath".equals(def.getElementName())) {
 			Group clipGroup = new Group();
 			for (Define childDef : def.getChilds()) {
-				Node childNode = inflateDefine(childDef, mouseEvents);
+				Node childNode = inflateDefine(childDef, mouseEvents, effectiveAttributes);
 				if (childNode != null) {
 					// IMPORTANT: JavaFX clips only work if the shape has a fill
 					if (childNode instanceof Shape shape) {
@@ -309,7 +327,7 @@ public class DefineHandler {
 		if ("marker".equals(def.getElementName())) {
 			Group markerGroup = new Group();
 			for (Define childDef : def.getChilds()) {
-				Node childNode = inflateDefine(childDef, mouseEvents);
+				Node childNode = inflateDefine(childDef, mouseEvents, effectiveAttributes);
 				if (childNode != null) {
 					markerGroup.getChildren().add(childNode);
 				}
@@ -323,12 +341,12 @@ public class DefineHandler {
 		if (renderer == null)
 			return null;
 
-		Node node = renderer.begin(def.getAttributes(), mouseEvents);
+		Node node = renderer.begin(effectiveAttributes, mouseEvents);
 
 		// Handle Containers (Recursive step for children)
 		if (def.isContainer() && node instanceof Group javafxGroup) {
 			for (Define childDef : def.getChilds()) {
-				Node childNode = inflateDefine(childDef, mouseEvents);
+				Node childNode = inflateDefine(childDef, mouseEvents, effectiveAttributes);
 				if (childNode != null) {
 					javafxGroup.getChildren().add(childNode);
 				}
@@ -337,9 +355,27 @@ public class DefineHandler {
 
 		// Handle Text content
 		if (def.getText() != null && !def.getText().isBlank()) {
-			renderer.end(node, def.getText(), def.getAttributes());
+			renderer.end(node, def.getText(), effectiveAttributes);
 		}
 
 		return node;
+	}
+
+	private Map<String, String> presentationAttributes(Map<String, String> attributes) {
+		Map<String, String> presentation = new HashMap<>();
+		for (String key : INHERITABLE_PRESENTATION_ATTRIBUTES) {
+			String value = attributes.get(key);
+			if (value != null)
+				presentation.put(key, value);
+		}
+		String style = attributes.get("style");
+		if (style != null) {
+			for (String declaration : style.split(";")) {
+				String[] parts = declaration.split(":", 2);
+				if (parts.length == 2 && INHERITABLE_PRESENTATION_ATTRIBUTES.contains(parts[0].trim()))
+					presentation.put(parts[0].trim(), parts[1].trim());
+			}
+		}
+		return presentation;
 	}
 }

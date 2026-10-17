@@ -1,12 +1,14 @@
 package ch.braincell.javafx.svg.filter;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Logger;
 
 import ch.braincell.javafx.svg.attribute.SVGDouble;
 import ch.braincell.javafx.svg.attribute.SVGLength;
+import ch.braincell.javafx.svg.attribute.SVGLengthList;
 import ch.braincell.javafx.svg.attribute.SVGString;
 import javafx.scene.effect.Blend;
 import javafx.scene.effect.BlendMode;
@@ -20,6 +22,7 @@ import javafx.scene.effect.GaussianBlur;
 import javafx.scene.effect.Light;
 import javafx.scene.effect.Lighting;
 import javafx.scene.effect.SepiaTone;
+import javafx.scene.paint.Color;
 
 /**
  * A builder class responsible for constructing JavaFX Effect chains from SVG
@@ -38,10 +41,11 @@ class SVGFilterBuilder {
 
 	private final String id;
 	private Effect lastEffect = null;
+	private boolean unsupported;
 	private final Map<String, Effect> namedResults = new HashMap<>();
 	private final EffectLinker linker = new EffectLinker();
 
-	private final static SVGLength stdDeviation = new SVGLength("stdDeviation");
+	private final static SVGLengthList stdDeviation = new SVGLengthList("stdDeviation");
 	private final static SVGLength dx = new SVGLength("dx");
 	private final static SVGLength dy = new SVGLength("dy");
 	private final static SVGString mode = new SVGString("mode");
@@ -69,13 +73,13 @@ class SVGFilterBuilder {
 	private static final Map<String, PrimitiveMapper> MAPPERS = new HashMap<>();
 
 	static {
-		MAPPERS.put("feGaussianBlur", (attr, last, named) -> new GaussianBlur(stdDeviation.get(attr, 0.0)));
+		MAPPERS.put("feGaussianBlur", (attr, last, named) -> new GaussianBlur(blurRadius(attr)));
 
 		MAPPERS.put("feDropShadow", (attr, last, named) -> {
 			DropShadow ds = new DropShadow();
 			ds.setOffsetX(dx.get(attr, 0.0));
 			ds.setOffsetY(dy.get(attr, 0.0));
-			ds.setRadius(stdDeviation.get(attr, 0.0));
+			ds.setRadius(blurRadius(attr));
 			return ds;
 		});
 
@@ -141,6 +145,17 @@ class SVGFilterBuilder {
 	 * @param attr  The attributes associated with the primitive.
 	 */
 	public void addPrimitive(String qname, Map<String, String> attr) {
+		if ("feFlood".equals(qname)) {
+			ColorInput current = createFlood(attr);
+			linker.link(current, attr, lastEffect, namedResults);
+			String resultId = result.get(attr);
+			if (resultId != null) {
+				namedResults.put(resultId, current);
+			}
+			lastEffect = current;
+			return;
+		}
+
 		// Special case: lightsources
 		if (isLightSource(qname)) {
 			handleLightSource(qname, attr);
@@ -170,7 +185,29 @@ class SVGFilterBuilder {
 				namedResults.put(resultId, current);
 			}
 			this.lastEffect = current;
+		} else {
+			unsupported = true;
+			LOGGER.warning("Unsupported SVG filter primitive '" + qname + "' in filter '" + id + "'.");
 		}
+	}
+
+	private ColorInput createFlood(Map<String, String> attr) {
+		ColorInput flood = new ColorInput();
+		String colorStr = floodColor.get(attr, "black");
+		flood.setPaint(Color.web(colorStr, floodOpacity.get(attr, 1.0)));
+		flood.setWidth(attr.containsKey("width") ? SVGLength.toDouble.apply(attr.get("width")) : 1000);
+		flood.setHeight(attr.containsKey("height") ? SVGLength.toDouble.apply(attr.get("height")) : 1000);
+		flood.setX(attr.containsKey("x") ? SVGLength.toDouble.apply(attr.get("x")) : 0);
+		flood.setY(attr.containsKey("y") ? SVGLength.toDouble.apply(attr.get("y")) : 0);
+		return flood;
+	}
+
+	private static double blurRadius(Map<String, String> attr) {
+		var deviations = stdDeviation.get(attr, List.of());
+		if (deviations.isEmpty()) {
+			return 0.0;
+		}
+		return deviations.stream().mapToDouble(Double::doubleValue).max().orElse(0.0);
 	}
 
 	private boolean isLightSource(String qname) {
@@ -235,6 +272,16 @@ class SVGFilterBuilder {
 	 * @return The final effect in the chain.
 	 */
 	public Effect build() {
+		if (unsupported) {
+			return null;
+		}
+		if (lastEffect == null) {
+			ColorInput transparent = new ColorInput();
+			transparent.setPaint(Color.TRANSPARENT);
+			transparent.setWidth(1000);
+			transparent.setHeight(1000);
+			return transparent;
+		}
 		return lastEffect;
 	}
 

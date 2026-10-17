@@ -139,6 +139,10 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE> {
 		node.setId(id.get(attributes));
 		node.setStyle(style.get(attributes));
 		style.resolveWhenComplete(attributes, node::setStyle);
+		String display = attributes.get("display");
+		if (display != null && display.trim().equalsIgnoreCase("none")) {
+			node.setVisible(false);
+		}
 		opacity.set(node.opacityProperty(), attributes);
 		node.getStyleClass().addAll(styleClass.get(attributes, List.of()));
 		node.getTransforms().addAll(transform.get(attributes));

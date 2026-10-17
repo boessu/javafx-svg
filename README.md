@@ -5,8 +5,8 @@ A robust, modular SVG parser and renderer for JavaFX. This library converts SVG 
 ## 🚀 Key Features
 
 * **Native JavaFX Integration**: Converts SVG elements (Path, Circle, Rectangle, Text, etc.) directly into JavaFX `Node` objects.
-* **Advanced Styling**: Presentation attributes, inline `style="..."`, internal `<style>` rules and a managed `SVGStyleStack` for dynamic look-and-feel.
-* **Filter & Effect Support**: Handles complex SVG effects through a dedicated `SVGFilterBuilder` and `EffectHandler`.
+* **Advanced Styling**: Presentation attributes, inline `style="..."`, internal `<style>` rules, `display:none` visibility, and a managed `SVGStyleStack` for dynamic look-and-feel.
+* **Filter & Effect Support**: Resolves inline `filter="url(#...)"` references and maps supported SVG filter primitives to JavaFX effects through a dedicated `SVGFilterBuilder` and `EffectHandler`.
 * **Markers**: `marker-start`, `marker-mid` and `marker-end` on lines, polylines, polygons and paths, with `orient="auto"`, `refX`/`refY`, `viewBox` and stroke-relative sizing — so arrowheads on diagrams render as intended.
 * **Interactivity**: Built-in support for attaching event handlers to SVG elements via `MouseEventHandler`, allowing for clickable and interactive vector assets.
 * **Zoomable Components**: Includes a `ZoomableScrollPane` for easy navigation of large or detailed vector graphics.

@@ -110,22 +110,59 @@ class SVGStyleSheet {
 	 * @param attributes The attributes of the element, modified in place
 	 */
 	void apply(String qName, Map<String, String> attributes) {
-		if (rules.isEmpty()) {
-			return;
+		if (!rules.isEmpty()) {
+			String id = attributes.get("id");
+			Set<String> classes = new HashSet<>();
+			String classAttribute = attributes.get("class");
+			if (classAttribute != null) {
+				for (String name : classAttribute.trim().split("\\s+")) {
+					classes.add(name);
+				}
+			}
+			rules.stream() //
+					.filter(rule -> matches(rule, qName, id, classes)) //
+					// Weaker rules first, so the strongest one is the last to overwrite.
+					.sorted(Comparator.comparingInt(Rule::specificity).thenComparingInt(Rule::order)) //
+					.forEach(rule -> attributes.putAll(rule.declarations()));
 		}
-		String id = attributes.get("id");
-		Set<String> classes = new HashSet<>();
-		String classAttribute = attributes.get("class");
-		if (classAttribute != null) {
-			for (String name : classAttribute.trim().split("\\s+")) {
-				classes.add(name);
+
+		String inlineFilter = inlineFilter(attributes.get("style"));
+		if (inlineFilter != null) {
+			attributes.put("filter", inlineFilter);
+		}
+
+		String inlineDisplay = inlineDisplay(attributes.get("style"));
+		if (inlineDisplay != null) {
+			attributes.put("display", inlineDisplay);
+		}
+	}
+
+	private static String inlineFilter(String style) {
+		if (style == null || style.isBlank()) {
+			return null;
+		}
+		String filter = null;
+		for (String declaration : style.split(";")) {
+			int colon = declaration.indexOf(':');
+			if (colon >= 0 && declaration.substring(0, colon).trim().equals("filter")) {
+				filter = declaration.substring(colon + 1).trim();
 			}
 		}
-		rules.stream() //
-				.filter(rule -> matches(rule, qName, id, classes)) //
-				// Weaker rules first, so the strongest one is the last to overwrite.
-				.sorted(Comparator.comparingInt(Rule::specificity).thenComparingInt(Rule::order)) //
-				.forEach(rule -> attributes.putAll(rule.declarations()));
+		return filter != null && filter.startsWith("url(#") && filter.endsWith(")") ? filter : null;
+	}
+
+	private static String inlineDisplay(String style) {
+		if (style == null || style.isBlank()) {
+			return null;
+		}
+		String display = null;
+		for (String declaration : style.split(";")) {
+			int colon = declaration.indexOf(':');
+			if (colon >= 0 && declaration.substring(0, colon).trim().equals("display")) {
+				display = declaration.substring(colon + 1).trim();
+			}
+		}
+		return display == null || display.isEmpty() ? null : display;
 	}
 
 	private static boolean matches(Rule rule, String qName, String id, Set<String> classes) {

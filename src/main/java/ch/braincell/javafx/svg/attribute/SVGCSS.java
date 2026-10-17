@@ -145,6 +145,9 @@ public class SVGCSS extends SVGFunctionAttribute<String> {
 		// 3. convert the rest of the keys with translation map
 		for (Map.Entry<String, String> entry : rawProps.entrySet()) {
 			String key = entry.getKey();
+			if (key.equals("filter") || key.equals("display")) {
+				continue;
+			}
 			String value = entry.getValue();
 			value = (value == null) ? "" : value.trim();
 			value = resolveInitialOrUnset(key, value, rawProps, baseFill, baseStroke);

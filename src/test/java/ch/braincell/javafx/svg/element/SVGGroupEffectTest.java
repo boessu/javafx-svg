@@ -1,6 +1,7 @@
 package ch.braincell.javafx.svg.element;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -16,6 +17,7 @@ import javafx.scene.effect.Blend;
 import javafx.scene.effect.ColorInput;
 import javafx.scene.effect.Effect;
 import javafx.scene.effect.GaussianBlur;
+import javafx.scene.paint.Color;
 
 /**
  * Container elements carry {@code filter} and {@code clip-path} just like the
@@ -29,7 +31,10 @@ class SVGGroupEffectTest {
 
 	private static final String DEFS = "<defs>" //
 			+ "<filter id='f'><feGaussianBlur stdDeviation='3'/></filter>" //
+			+ "<filter id='empty'/>" //
+			+ "<filter id='unsupported'><feGaussianBlur/><feUnsupported/></filter>" //
 			+ "<filter id='flood'><feFlood flood-color='red'/></filter>" //
+			+ "<filter id='floodBox'><feFlood flood-color='red' x='25' y='25' width='50' height='50'/></filter>" //
 			+ "<clipPath id='c'><rect width='10' height='10'/></clipPath>" //
 			+ "</defs>";
 
@@ -47,6 +52,77 @@ class SVGGroupEffectTest {
 
 		assertEquals(GaussianBlur.class, group.getEffect().getClass());
 	}
+
+	@Test
+	@DisplayName("a shape applies a filter declared in its inline style")
+	void shapeInlineStyleIsFiltered() {
+		Node shape = firstChildOf("<rect width='10' height='10' style='fill:red;filter:url(#f)'/>");
+
+		assertEquals(GaussianBlur.class, shape.getEffect().getClass());
+	}
+
+	@Test
+	@DisplayName("a group applies a filter declared in its inline style")
+	void groupInlineStyleIsFiltered() {
+		Node group = firstChildOf("<g style='filter:url(#f)'><rect width='10' height='10'/></g>");
+
+		assertEquals(GaussianBlur.class, group.getEffect().getClass());
+	}
+
+	@Test
+	@DisplayName("a group with display none is not visible")
+	void displayNoneHidesGroup() {
+		Node group = firstChildOf("<g style='display:none'><rect width='10' height='10'/></g>");
+
+		assertFalse(group.isVisible());
+	}
+
+	@Test
+	@DisplayName("a shape with display none is not visible")
+	void displayNoneHidesShape() {
+		Node shape = firstChildOf("<rect width='10' height='10' style='display:none'/>");
+
+		assertFalse(shape.isVisible());
+	}
+
+	@Test
+	@DisplayName("a group without a filter stays unfiltered")
+	void groupWithoutFilterStaysUnfiltered() {
+		Node group = firstChildOf("<g><rect width='10' height='10'/></g>");
+
+		assertNull(group.getEffect());
+	}
+
+	@Test
+	@DisplayName("an empty filter produces transparent output")
+	void emptyFilterProducesTransparentOutput() {
+		Node group = firstChildOf("<g filter='url(#empty)'><rect width='10' height='10'/></g>");
+
+		ColorInput transparent = (ColorInput) group.getEffect();
+		assertEquals(Color.TRANSPARENT, transparent.getPaint());
+		assertEquals(10.0, transparent.getWidth(), TOLERANCE);
+		assertEquals(10.0, transparent.getHeight(), TOLERANCE);
+	}
+
+	@Test
+	@DisplayName("a missing filter leaves the group unfiltered")
+	void missingFilterLeavesGroupUnfiltered() {
+		Node group = firstChildOf("<g filter='url(#missing)'><rect width='10' height='10'/></g>");
+
+		ColorInput transparent = (ColorInput) group.getEffect();
+		assertEquals(Color.TRANSPARENT, transparent.getPaint());
+		assertEquals(10.0, transparent.getWidth(), TOLERANCE);
+		assertEquals(10.0, transparent.getHeight(), TOLERANCE);
+	}
+
+	@Test
+	@DisplayName("an unsupported filter leaves the group unfiltered")
+	void unsupportedFilterLeavesGroupUnfiltered() {
+		Node group = firstChildOf("<g filter='url(#unsupported)'><rect width='10' height='10'/></g>");
+
+		assertNull(group.getEffect());
+	}
+
 
 	@Test
 	@DisplayName("a group applies its clip-path")
@@ -92,6 +168,17 @@ class SVGGroupEffectTest {
 		assertNotNull(flood, "no feFlood in " + group.getEffect());
 		assertEquals(40.0, flood.getWidth(), TOLERANCE);
 		assertEquals(40.0, flood.getHeight(), TOLERANCE);
+	}
+
+	@Test
+	@DisplayName("a flood keeps its explicit primitive geometry")
+	void floodKeepsPrimitiveGeometry() {
+		Node rectangle = firstChildOf("<rect width='100' height='100' filter='url(#floodBox)'/>");
+		ColorInput flood = findFlood(rectangle.getEffect());
+
+		assertNotNull(flood, "no feFlood in " + rectangle.getEffect());
+		assertEquals(50.0, flood.getWidth(), TOLERANCE);
+		assertEquals(50.0, flood.getHeight(), TOLERANCE);
 	}
 
 	private static ColorInput findFlood(Effect effect) {

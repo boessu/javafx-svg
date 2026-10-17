@@ -16,6 +16,7 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.effect.Effect;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.effect.Lighting;
+import javafx.scene.paint.Color;
 
 /**
  * Manages the lifecycle of SVG filter parsing and provides mapped JavaFX
@@ -26,10 +27,14 @@ import javafx.scene.effect.Lighting;
  * @since 1.0
  */
 public class EffectHandler {
+	public record FilterOffset(double x, double y) {
+	}
 	/** Stores completed Effect prototypes mapped by their SVG 'id'. */
 	private final Map<String, Effect> effectMap = new HashMap<>();
 	/** The builder currently processing a <filter> element and its primitives. */
 	private SVGFilterBuilder currentFilter = null;
+	private String currentFilterId;
+	private final Map<String, FilterOffset> filterOffsets = new HashMap<>();
 
 	private final static SVGString id = new SVGString("id");
 	
@@ -43,10 +48,16 @@ public class EffectHandler {
 	public boolean start(String qName, Map<String, String> attributes) {
 		if (qName.equals("filter")) {
 			// Start a new filter definition block
-			currentFilter = new SVGFilterBuilder(id.get(attributes));
+			currentFilterId = id.get(attributes);
+			currentFilter = new SVGFilterBuilder(currentFilterId);
 			return true;
 		} else if (currentFilter != null && qName.startsWith("fe")) {
 			// Forward SVG filter primitives to the active builder
+			if (qName.equals("feOffset")) {
+				double offsetX = parseDouble(attributes.get("dx"));
+				double offsetY = parseDouble(attributes.get("dy"));
+				filterOffsets.put(currentFilterId, new FilterOffset(offsetX, offsetY));
+			}
 			currentFilter.addPrimitive(qName, attributes);
 			return true;
 		}
@@ -64,9 +75,27 @@ public class EffectHandler {
 			// Finalize the filter and store it in the registry
 			effectMap.put(currentFilter.getId(), currentFilter.build());
 			currentFilter = null;
+			currentFilterId = null;
 			return true;
 		}
 		return qName.startsWith("fe");
+	}
+
+	private double parseDouble(String value) {
+		if (value == null || value.isBlank())
+			return 0.0;
+		try {
+			return Double.parseDouble(value.trim());
+		} catch (NumberFormatException ex) {
+			return 0.0;
+		}
+	}
+
+	public FilterOffset getOffset(String id) {
+		if (id == null)
+			return null;
+		String cleanId = id.replaceAll("^url\\(#|\\)$", "").trim();
+		return filterOffsets.get(cleanId);
 	}
 
 	/**
@@ -86,8 +115,9 @@ public class EffectHandler {
 		String cleanId = id.replaceAll("^url\\(#|\\)$", "").trim();
 		Effect prototype = effectMap.get(cleanId);
 
-		if (prototype == null)
-			return null;
+		if (prototype == null) {
+			return effectMap.containsKey(cleanId) ? null : transparentEffect(node);
+		}
 
 		// CRITICAL: Clone the effect chain so each Node has its own unique instance.
 		// This prevents property changes on one node from affecting another.
@@ -95,6 +125,15 @@ public class EffectHandler {
 
 		adjustEffectToNode(instance, node);
 		return instance;
+	}
+
+	private Effect transparentEffect(Node node) {
+		ColorInput transparent = new ColorInput();
+		transparent.setPaint(Color.TRANSPARENT);
+		transparent.setWidth(1000);
+		transparent.setHeight(1000);
+		adjustEffectToNode(transparent, node);
+		return transparent;
 	}
 
 	/**
@@ -137,6 +176,9 @@ public class EffectHandler {
 	 * @param flood The flood effect to be sized.
 	 */
 	private void handleFloodAdjustment(Node node, ColorInput flood) {
+		if (flood.getWidth() != 1000 || flood.getHeight() != 1000 || flood.getX() != 0 || flood.getY() != 0)
+			return;
+
 		// Text nodes require a CSS pass to calculate accurate font metrics
 		if (node instanceof javafx.scene.text.Text textNode) {
 			// A little trick: Text nodes sometimes require a CSS pass
@@ -182,6 +224,8 @@ public class EffectHandler {
      */
 	public void clear() {
 		effectMap.clear();
+		filterOffsets.clear();
 		currentFilter = null;
+		currentFilterId = null;
 	}
 }

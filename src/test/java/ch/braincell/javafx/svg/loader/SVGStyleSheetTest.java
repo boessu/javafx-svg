@@ -3,6 +3,9 @@ package ch.braincell.javafx.svg.loader;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,6 +47,33 @@ class SVGStyleSheetTest {
 	void ruleBeatsPresentationAttribute() {
 		assertEquals(Color.RED, fillOf("<style>rect { fill: red; }</style>"
 				+ "<rect fill='blue' width='10' height='10'/>"));
+	}
+
+	@Test
+	@DisplayName("an inline filter overrides a presentation attribute and stylesheet rule")
+	void inlineFilterBeatsRuleAndPresentationAttribute() {
+		SVGStyleSheet styleSheet = new SVGStyleSheet();
+		styleSheet.parse("rect { filter:url(#rule); }");
+		Map<String, String> attributes = new HashMap<>();
+		attributes.put("filter", "url(#attribute)");
+		attributes.put("style", "fill:red;filter:url(#inline)");
+
+		styleSheet.apply("rect", attributes);
+
+		assertEquals("url(#inline)", attributes.get("filter"));
+	}
+
+	@Test
+	@DisplayName("inline display overrides a stylesheet rule")
+	void inlineDisplayBeatsRule() {
+		SVGStyleSheet styleSheet = new SVGStyleSheet();
+		styleSheet.parse("g { display:none; }");
+		Map<String, String> attributes = new HashMap<>();
+		attributes.put("style", "display:inline");
+
+		styleSheet.apply("g", attributes);
+
+		assertEquals("inline", attributes.get("display"));
 	}
 
 	@Test

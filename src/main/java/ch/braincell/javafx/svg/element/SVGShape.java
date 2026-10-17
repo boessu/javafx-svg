@@ -7,6 +7,7 @@ import java.util.Map;
 import ch.braincell.javafx.svg.attribute.SVGDouble;
 import ch.braincell.javafx.svg.attribute.SVGDoubleList;
 import ch.braincell.javafx.svg.attribute.SVGLength;
+import ch.braincell.javafx.svg.attribute.SVGLengthList;
 import ch.braincell.javafx.svg.attribute.SVGObject;
 import ch.braincell.javafx.svg.attribute.SVGPaint;
 import javafx.scene.paint.Color;
@@ -67,7 +68,7 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 	 * SVG attribute handler for the {@code stroke-dasharray} attribute which
 	 * defines the pattern of dashes and gaps used to draw the shape's outline.
 	 */
-	protected final static SVGDoubleList strokeDashArray = new SVGDoubleList("stroke-dasharray");
+	protected final static SVGLengthList strokeDashArray = new SVGLengthList("stroke-dasharray");
 
 	/**
 	 * SVG attribute handler for the {@code stroke-linecap} attribute which

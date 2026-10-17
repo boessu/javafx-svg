@@ -43,6 +43,7 @@ import ch.braincell.javafx.svg.paint.SVGGradient;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.shape.Shape;
+import javafx.scene.transform.Translate;
 import javafx.scene.text.Text;
 
 /**
@@ -385,6 +386,14 @@ public class SVGLoader extends DefaultHandler {
 			styleStack.mergeAttributes(attributes);
 			Node node = defineHandler.resolveUse(attributes, mouseEvents);
 			if (node != null) {
+				String filterAttr = attributes.get("filter");
+				if (filterAttr != null) {
+					node.setEffect(effectHandler.getEffect(filterAttr, node));
+					var offset = effectHandler.getOffset(filterAttr);
+					if (offset != null)
+						node.getTransforms().add(new Translate(offset.x(), offset.y()));
+				}
+				defineHandler.applyClipAttribute(node, attributes, mouseEvents);
 				activeGroup.getChildren().add(node);
 			}
 		}

@@ -82,6 +82,24 @@ class SVGCSSPaintTest {
 	}
 
 	@Test
+	@DisplayName("an SVG filter declaration is not emitted as JavaFX CSS")
+	void filterPropertyIsNotEmitted() {
+		String css = SVGCSS.toString.apply("fill:red;filter:url(#blur)");
+
+		assertTrue(css.contains("-fx-fill: #ff0000ff"), "the other style declaration should remain: " + css);
+		assertFalse(css.contains("filter"), "SVG filter leaked into JavaFX CSS: " + css);
+	}
+
+	@Test
+	@DisplayName("an SVG display declaration is not emitted as JavaFX CSS")
+	void displayPropertyIsNotEmitted() {
+		String css = SVGCSS.toString.apply("fill:red;display:none");
+
+		assertTrue(css.contains("-fx-fill: #ff0000ff"), "the other style declaration should remain: " + css);
+		assertFalse(css.contains("display"), "SVG display leaked into JavaFX CSS: " + css);
+	}
+
+	@Test
 	@DisplayName("initial and unset use paint defaults")
 	void cssWidePaintKeywordsUseDefaults() {
 		String css = SVGCSS.toString.apply("fill:initial;stroke:initial;fill-opacity:unset");
