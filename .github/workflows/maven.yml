@@ -30,7 +30,7 @@ jobs:
     - name: Install Xvfb
       run: sudo apt-get update && sudo apt-get install -y xvfb
     - name: Build with Maven
-      run: mvn -B package --file pom.xml
+      run: xvfb-run -a mvn -B package --file pom.xml
 
     # Optional: Uploads the full dependency graph to GitHub to improve the quality of Dependabot alerts this repository can receive
 #    - name: Update dependency graph
