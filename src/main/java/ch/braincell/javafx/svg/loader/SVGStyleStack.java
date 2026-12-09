@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import ch.braincell.javafx.svg.element.AttrFont;
 /**
  * A stack-based manager for handling SVG style inheritance during the parsing
  * process. This class maintains a stack of style attribute maps to properly
@@ -53,6 +54,7 @@ class SVGStyleStack {
 			"font-style", //
 			"text-anchor", //
 			"dominant-baseline", //
+			"text-decoration", // propagates from <text> to its runs
 			"visibility");
 
 	private static final Map<String, String> initialValues = Map.ofEntries(//
@@ -128,6 +130,13 @@ class SVGStyleStack {
 				target.put(key, initialValues.get(key));
 			}
 		} else if (!"inherit".equalsIgnoreCase(value)) {
+			if ("font-size".equals(key)) {
+				// em, % and friends are relative to the parent, which is only known here.
+				Double size = AttrFont.resolveSize(value, target.get(key));
+				if (size == null)
+					return;
+				value = size.toString();
+			}
 			target.put(key, value);
 		}
 	}
@@ -158,6 +167,13 @@ class SVGStyleStack {
 			if ("initial".equalsIgnoreCase(existing) || "unset".equalsIgnoreCase(existing)) {
 				attributes.put(entry.getKey(), entry.getValue());
 			}
+		}
+		// An own relative font-size refers to the size inherited from the parent.
+		String ownSize = attributes.get("font-size");
+		if (ownSize != null) {
+			Double size = AttrFont.resolveSize(ownSize, source.get("font-size"));
+			if (size != null)
+				attributes.put("font-size", size.toString());
 		}
 	}
 

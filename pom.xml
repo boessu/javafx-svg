@@ -10,8 +10,8 @@
 	<!-- ********************************************** -->
 
 	<groupId>ch.braincell</groupId>
-	<artifactId>javafx.svg</artifactId>
-	<version>1.0.0</version>
+	<artifactId>javafx-svg</artifactId>
+	<version>1.0.1</version>
 	<packaging>jar</packaging>
 
 	<name>JavaFX SVG renderer</name>

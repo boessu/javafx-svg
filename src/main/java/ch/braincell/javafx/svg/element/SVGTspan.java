@@ -36,16 +36,13 @@ public class SVGTspan extends SVGShape<Text> {
 		Text text = new Text();
 		text.setFont(font.begin(attributes));
 		String decoration = textDecoration.get(attributes);
-		if (decoration != null)
-			switch (decoration) {
-			case "line-through":
+		if (decoration != null) {
+			String d = decoration.toLowerCase(java.util.Locale.ROOT);
+			if (d.contains("line-through"))
 				text.setStrikethrough(true);
-				break;
-			case "underline":
-			case "wavy underline":
+			if (d.contains("underline"))
 				text.setUnderline(true);
-				break;
-			}
+		}
 		return text;
 	}
 
