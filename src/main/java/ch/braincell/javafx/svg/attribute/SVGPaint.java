@@ -7,7 +7,6 @@ import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import ch.braincell.javafx.svg.element.SVGImage;
 import ch.braincell.javafx.svg.loader.SVGLoader;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
