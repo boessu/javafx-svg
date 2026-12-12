@@ -202,6 +202,7 @@ public abstract class SVGShape<SHAPE extends Shape> extends SVGNode<SHAPE> {
 		shape.setStrokeLineJoin(strokeLineJoin.get(attributes));
 		strokeMiterLimit.set(shape.strokeMiterLimitProperty(), attributes);
 		strokeWidth.set(shape.strokeWidthProperty(), attributes);
+		strokeDashOffset.set(shape.strokeDashOffsetProperty(), attributes);
 		shape.getStrokeDashArray().addAll(strokeDashArray.get(attributes, List.of()));
 
 		return shape;

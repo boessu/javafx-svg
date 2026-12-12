@@ -7,9 +7,9 @@ A robust, modular SVG parser and renderer for JavaFX. This library converts SVG 
 ## 🚀 Key Features
 
 * **Native JavaFX Integration**: Converts SVG elements (Path, Circle, Rectangle, Text, etc.) directly into JavaFX `Node` objects.
-* **Advanced Styling**: Presentation attributes, inline `style="..."`, internal `<style>` rules, `display:none` visibility, and a managed `SVGStyleStack` for dynamic look-and-feel.
+* **Advanced Styling**: Presentation attributes, inline `style="..."`, internal `<style>` rules, `display:none` and inherited `visibility`, plus stroke dash patterns and offsets.
 * **Filter & Effect Support**: Resolves inline `filter="url(#...)"` references and maps supported SVG filter primitives to JavaFX effects through a dedicated `SVGFilterBuilder` and `EffectHandler`.
-* **Reusable `<defs>` and `<use>` Content**: Instantiates referenced elements with inherited and presentation attributes, including gradients, `currentColor`, filters and `display:none`.
+* **Reusable `<defs>` and `<use>` Content**: Instantiates referenced elements with inherited and presentation attributes, including gradients, `currentColor`, filters and `display:none`. Supports modern `href` and legacy `xlink:href` for image sources and gradient stop inheritance.
 * **Forward and Fallback Paint Resolution**: Resolves linear/radial gradients declared before or after their references, including stroke and style usage, fallback colours and `none`.
 * **Markers**: `marker-start`, `marker-mid` and `marker-end` on lines, polylines, polygons and paths, with `orient="auto"`, `refX`/`refY`, `viewBox` and stroke-relative sizing — so arrowheads on diagrams render as intended.
 * **Advanced Text Runs**: Supports `<text>` and nested `<tspan>` content with per-run styling, flowing or absolute positioning, relative offsets and text anchoring.

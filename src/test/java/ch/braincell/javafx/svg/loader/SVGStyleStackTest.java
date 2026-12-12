@@ -74,4 +74,13 @@ class SVGStyleStackTest {
         stack.pushAttributes(Map.of("fill", "unset"));
         assertEquals("black", stack.popAttributes().get("fill"));
     }
+
+    @Test
+    void strokeDashOffsetIsInherited() {
+        stack.pushAttributes(Map.of("stroke-dashoffset", "4"));
+        Map<String, String> child = new HashMap<>();
+        stack.mergeAttributes(child);
+
+        assertEquals("4", child.get("stroke-dashoffset"));
+    }
 }

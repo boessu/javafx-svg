@@ -57,8 +57,20 @@ public class SVGRectangle extends SVGShape<Rectangle> {
 		y.set(rect.yProperty(), attributes);
 		width.set(rect.widthProperty(), attributes);
 		height.set(rect.heightProperty(), attributes);
-		rx.set(rect.arcWidthProperty(), attributes);
-		ry.set(rect.arcHeightProperty(), attributes);
+
+		Double radiusX = rx.get(attributes);
+		Double radiusY = ry.get(attributes);
+		if (radiusX == null && radiusY != null) {
+			radiusX = radiusY;
+		} else if (radiusY == null && radiusX != null) {
+			radiusY = radiusX;
+		}
+		if (radiusX != null && radiusY != null) {
+			double rectWidth = width.get(attributes, 0.0);
+			double rectHeight = height.get(attributes, 0.0);
+			rect.setArcWidth(2 * Math.clamp(radiusX, 0.0, Math.max(0.0, rectWidth / 2)));
+			rect.setArcHeight(2 * Math.clamp(radiusY, 0.0, Math.max(0.0, rectHeight / 2)));
+		}
 
 		return rect;
 	}

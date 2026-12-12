@@ -109,6 +109,26 @@ class GradientRenderingTest {
 	}
 
 	@Test
+	@DisplayName("gradient stop inheritance via href works")
+	void gradientInheritanceViaHref() {
+		String svg = "<svg xmlns='http://www.w3.org/2000/svg'>"
+				+ "<defs>"
+				+ "  <linearGradient id='base'>"
+				+ "    <stop offset='0%' stop-color='red'/>"
+				+ "    <stop offset='100%' stop-color='blue'/>"
+				+ "  </linearGradient>"
+				+ "  <linearGradient id='derived' href='#base'/>"
+				+ "</defs>"
+				+ "<rect x='0' y='0' width='50' height='50' fill='url(#derived)'/>"
+				+ "</svg>";
+
+		Paint fill = parseAndGetRectFill(svg);
+		LinearGradient gradient = assertInstanceOf(LinearGradient.class, fill);
+		assertEquals(2, gradient.getStops().size(),
+				"derived gradient should inherit the referenced gradient's stops");
+	}
+
+	@Test
 	@DisplayName("a single parser instance can parse repeatedly and still resolve gradients")
 	void sameParserInstanceParsesRepeatedly() {
 		SVGParser parser = new SVGParser();

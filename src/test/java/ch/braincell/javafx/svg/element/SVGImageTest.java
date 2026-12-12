@@ -49,6 +49,29 @@ class SVGImageTest {
     }
 
     @Test
+    @DisplayName("href is preferred over xlink:href")
+    void prefersHref() {
+        Map<String, String> attrs = new HashMap<>();
+        attrs.put("href", "file:///etc/passwd");
+        attrs.put("xlink:href", "data:image/png;base64,AAAA");
+
+        ImageView view = imageElement.create(attrs);
+
+        assertNull(view.getImage());
+    }
+
+    @Test
+    @DisplayName("href is accepted as the image source")
+    void acceptsHref() {
+        Map<String, String> attrs = new HashMap<>();
+        attrs.put("href", "data:image/png;base64,AAAA");
+
+        ImageView view = assertDoesNotThrow(() -> imageElement.create(attrs));
+        assertNotNull(view.getImage());
+        assertTrue(view.getImage().getUrl().startsWith("data:image/png"));
+    }
+
+    @Test
     void rejectsFileUrls() {
         Map<String, String> attrs = new HashMap<>();
         attrs.put("xlink:href", "file:///etc/passwd");

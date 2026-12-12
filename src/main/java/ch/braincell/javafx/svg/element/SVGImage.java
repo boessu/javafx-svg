@@ -58,7 +58,7 @@ public class SVGImage extends SVGNode<ImageView> {
 	@Override
 	protected ImageView create(Map<String, String> attributes) {
 		ImageView imageView = new ImageView();
-		String imageUrl = xhref.get(attributes);
+		String imageUrl = attributes.containsKey("href") ? href.get(attributes) : xhref.get(attributes);
 		
 		// Validate URL - only allow safe protocols (http, https, data)
 		if (imageUrl != null && !imageUrl.isBlank()) {

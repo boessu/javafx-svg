@@ -10,6 +10,7 @@ import ch.braincell.javafx.svg.attribute.SVGString;
 import ch.braincell.javafx.svg.attribute.SVGStringList;
 import ch.braincell.javafx.svg.attribute.SVGTransform;
 import ch.braincell.javafx.svg.loader.MouseEventHandler;
+import javafx.scene.Group;
 import javafx.scene.Node;
 
 /**
@@ -143,11 +144,38 @@ public abstract class SVGNode<TYPE extends Node> extends SVGElement<TYPE> {
 		if (display != null && display.trim().equalsIgnoreCase("none")) {
 			node.setVisible(false);
 		}
+		String visibility = inlineStyleValue(attributes.get("style"), "visibility");
+		if (visibility == null || visibility.equalsIgnoreCase("inherit")
+				|| visibility.equalsIgnoreCase("unset")) {
+			visibility = attributes.get("visibility");
+		} else if (visibility.equalsIgnoreCase("initial")) {
+			visibility = "visible";
+		}
+		// Groups stay visible so descendants can override inherited visibility.
+		if (!(node instanceof Group) && visibility != null
+				&& (visibility.trim().equalsIgnoreCase("hidden")
+						|| visibility.trim().equalsIgnoreCase("collapse"))) {
+			node.setVisible(false);
+		}
 		opacity.set(node.opacityProperty(), attributes);
 		node.getStyleClass().addAll(styleClass.get(attributes, List.of()));
 		node.getTransforms().addAll(transform.get(attributes));
 		buildDataStore(node, attributes);
 		return node;
+	}
+
+	private static String inlineStyleValue(String style, String property) {
+		if (style == null || style.isBlank()) {
+			return null;
+		}
+		String value = null;
+		for (String declaration : style.split(";")) {
+			int colon = declaration.indexOf(':');
+			if (colon >= 0 && declaration.substring(0, colon).trim().equals(property)) {
+				value = declaration.substring(colon + 1).trim();
+			}
+		}
+		return value;
 	}
 
 	/**

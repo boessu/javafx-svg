@@ -146,7 +146,9 @@ public abstract class SVGGradient {
 	 * @return A CSS-compatible gradient string
 	 */
 	public String end() {
-		String href = gradientAttributes != null ? gradientAttributes.get("xlink:href") : null;
+		String href = gradientAttributes == null ? null
+				: gradientAttributes.containsKey("href") ? gradientAttributes.get("href")
+						: gradientAttributes.get("xlink:href");
 		Map<String, List<String>> gradientStops = gradientStopsLocal.get();
 
 		if (href != null && href.startsWith("#")) {

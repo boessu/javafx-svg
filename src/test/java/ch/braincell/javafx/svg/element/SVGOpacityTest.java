@@ -57,6 +57,37 @@ class SVGOpacityTest {
 	}
 
 	@Test
+	@DisplayName("visibility hidden applies to a shape")
+	void visibilityHidesShape() {
+		assertEquals(false, nodeOf("<rect width='10' height='10' visibility='hidden'/>").isVisible());
+	}
+
+	@Test
+	@DisplayName("visibility is inherited and a child can restore visibility")
+	void visibilityCanBeOverriddenByChild() {
+		Group group = (Group) nodeOf("<g visibility='hidden'>"
+				+ "<rect width='10' height='10'/>"
+				+ "<rect width='5' height='5' visibility='visible'/>"
+				+ "</g>");
+
+		assertEquals(true, group.isVisible());
+		assertEquals(false, group.getChildren().get(0).isVisible());
+		assertEquals(true, group.getChildren().get(1).isVisible());
+	}
+
+	@Test
+	@DisplayName("inline visibility is inherited and can override a presentation attribute")
+	void inlineVisibilityOverridesPresentationAttribute() {
+		Group group = (Group) nodeOf("<g style='visibility:hidden'>"
+				+ "<rect width='10' height='10'/>"
+				+ "<rect width='5' height='5' visibility='hidden' style='visibility:visible'/>"
+				+ "</g>");
+
+		assertEquals(false, group.getChildren().get(0).isVisible());
+		assertEquals(true, group.getChildren().get(1).isVisible());
+	}
+
+	@Test
 	@DisplayName("fill-opacity fades the fill and leaves the stroke alone")
 	void fillOpacityFadesOnlyTheFill() {
 		Shape shape = (Shape) nodeOf("<rect width='10' height='10' fill='red' stroke='blue' fill-opacity='0.5'/>");

@@ -48,6 +48,7 @@ class SVGStyleStack {
 			"stroke-linecap", //
 			"stroke-linejoin", //
 			"stroke-dasharray", //
+			"stroke-dashoffset", //
 			"font-family", //
 			"font-size", //
 			"font-weight", //
@@ -68,6 +69,7 @@ class SVGStyleStack {
 			Map.entry("stroke-linecap", "butt"),
 			Map.entry("stroke-linejoin", "miter"),
 			Map.entry("stroke-dasharray", "none"),
+			Map.entry("stroke-dashoffset", "0"),
 			Map.entry("font-weight", "normal"),
 			Map.entry("font-style", "normal"),
 			Map.entry("text-anchor", "start"),
@@ -166,6 +168,23 @@ class SVGStyleStack {
 			String existing = attributes.get(entry.getKey());
 			if ("initial".equalsIgnoreCase(existing) || "unset".equalsIgnoreCase(existing)) {
 				attributes.put(entry.getKey(), entry.getValue());
+			}
+		}
+		String style = attributes.get("style");
+		if (style != null && !style.isBlank()) {
+			for (String declaration : style.split(";")) {
+				String[] keyValue = declaration.split(":", 2);
+				if (keyValue.length != 2 || !"visibility".equals(keyValue[0].trim())) {
+					continue;
+				}
+				String value = keyValue[1].trim();
+				if ("inherit".equalsIgnoreCase(value) || "unset".equalsIgnoreCase(value)) {
+					attributes.put("visibility", source.getOrDefault("visibility", "visible"));
+				} else if ("initial".equalsIgnoreCase(value)) {
+					attributes.put("visibility", "visible");
+				} else {
+					attributes.put("visibility", value);
+				}
 			}
 		}
 		// An own relative font-size refers to the size inherited from the parent.

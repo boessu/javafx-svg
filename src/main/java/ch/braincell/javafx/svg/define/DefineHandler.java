@@ -36,7 +36,7 @@ import javafx.scene.transform.Translate;
 public class DefineHandler {
 	private static final Set<String> INHERITABLE_PRESENTATION_ATTRIBUTES = Set.of(//
 			"color", "fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width",
-			"stroke-linecap", "stroke-linejoin", "stroke-dasharray", "visibility");
+			"stroke-linecap", "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset", "visibility");
 	/**
 	 * The currently active container element during parsing, used for building the
 	 * hierarchy.
